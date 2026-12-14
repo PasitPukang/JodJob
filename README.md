@@ -86,8 +86,32 @@ npm run db:seed          # ลบข้อมูลเดิมแล้วใ�
 | `npm run db:seed`                              | ใส่ข้อมูลเดโม                  |
 | `docker build --target production -t jodjob .` | สร้าง image สำหรับ production |
 
-## CI
+## CI/CD
 
-GitHub Actions (`.github/workflows/ci.yml`) รันทุก Pull Request ที่เข้า `main` และทุกครั้งที่ push เข้า `main` ด้วย job เดียวชื่อ `ci` ตามลำดับ: `npm ci` → `npm run lint` → `npm run format:check` → `npm run typecheck` → `npm test` → `npm run build`
+### CI (`.github/workflows/ci.yml`)
 
-สิ่งที่คนต้องตั้งเองใน GitHub: Settings → Rules → Rulesets (ของ `main`) → เปิด "Require status checks to pass" แล้วเพิ่ม check ชื่อ `ci` เพื่อให้ merge ไม่ได้ถ้า CI ไม่ผ่าน
+รันทุก Pull Request (รวม PR ที่ต่อจาก PR อื่น) และทุกครั้งที่ push เข้า `main` ถ้า push ซ้ำเข้า PR เดิม รอบเก่าจะถูกยกเลิกอัตโนมัติ มี 3 job (ใช้เป็น required checks):
+
+| job      | ทำอะไร                                                                                                                                                                          |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ci`     | `npm ci` → `lint` → `format:check` → `typecheck` → `test` → `build`                                                                                                             |
+| `db`     | เปิด PostgreSQL/PostGIS (`postgis/postgis:17-3.5` เหมือน compose) → `db:migrate` → `db:seed` → `build` → รัน `node .output/server/index.mjs` แล้วเช็คว่า `/api/health` ตอบ `db: true` |
+| `docker` | build production image (`--target production`) โดยไม่ push ใช้ cache ของ GitHub Actions                                                                                           |
+
+ค่า `DATABASE_URL`, `SEED_PASSWORD`, `NUXT_SESSION_PASSWORD` ใน job `db` เป็นค่าทดสอบสำหรับ CI เท่านั้น ไม่ใช่ความลับจริง
+
+### CD (`.github/workflows/cd.yml`)
+
+1. push เข้า `main` (หรือ push tag `v*`) → job `image` build production image แล้ว push ไป GitHub Container Registry ที่ `ghcr.io/pasitpukang/jodjob` ด้วย `GITHUB_TOKEN` (ไม่ต้องตั้ง secret เพิ่ม)
+2. tag ของ image: `sha-<short>` ทุกครั้ง, `latest` เมื่อ push เข้า `main`, และ semver (`1.2.3`, `1.2`) เมื่อ push tag เช่น `v1.2.3`
+3. job `deploy` (environment `production`) ทำงานต่อจาก `image` **เฉพาะเมื่อมี secret `DEPLOY_HOST`** ถ้าไม่มีจะข้ามขั้นตอน SSH เอาไว้ใช้ตอนซื้อ VPS แล้ว: SSH เข้าเครื่องแล้วรัน `cd /opt/jodjob && docker compose pull && docker compose run --rm app npm run db:migrate && docker compose up -d`
+
+secrets ที่ต้องตั้ง (Settings → Environments → `production` → Secrets) เมื่อจะใช้ deploy: `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY` (private key) และบน VPS ต้องมี `/opt/jodjob/docker-compose.yml` ที่ใช้ image จาก ghcr.io (compose ในรีโปนี้เป็นของ dev ใช้ตรง ๆ ไม่ได้) ถ้า package เป็น private ต้อง `docker login ghcr.io` บน VPS ด้วย
+
+### Dependabot
+
+`.github/dependabot.yml` ตรวจ npm และ GitHub Actions ทุกสัปดาห์ เปิด PR ได้พร้อมกันไม่เกิน 5 และรวม minor/patch เป็น PR เดียว
+
+### สิ่งที่คนต้องตั้งเองใน GitHub
+
+Settings → Rules → Rulesets (ของ `main`) → เปิด "Require status checks to pass" แล้วเพิ่ม check ชื่อ `ci`, `db` และ `docker` เพื่อให้ merge ไม่ได้ถ้าไม่ผ่าน
