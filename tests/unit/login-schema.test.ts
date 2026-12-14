@@ -10,13 +10,13 @@ describe('loginSchema', () => {
   it('ปฏิเสธอีเมลที่รูปแบบผิด', () => {
     const r = loginSchema.safeParse({ email: 'not-an-email', password: 'x' })
     expect(r.success).toBe(false)
-    expect(r.error?.issues[0]?.message).toBe('อีเมลไม่ถูกต้อง')
+    expect(r.error?.issues[0]?.message).toBe('รูปแบบอีเมลไม่ถูกต้อง')
   })
 
   it('ปฏิเสธรหัสผ่านว่าง', () => {
     const r = loginSchema.safeParse({ email: 'a@b.com', password: '' })
     expect(r.success).toBe(false)
-    expect(r.error?.issues[0]?.message).toBe('กรอกรหัสผ่าน')
+    expect(r.error?.issues[0]?.message).toBe('กรุณากรอกรหัสผ่าน')
   })
 
   it('ตัดช่องว่างและแปลงอีเมลเป็นตัวพิมพ์เล็ก', () => {
