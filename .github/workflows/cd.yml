@@ -72,11 +72,13 @@ jobs:
           host: ${{ secrets.DEPLOY_HOST }}
           username: ${{ secrets.DEPLOY_USER }}
           key: ${{ secrets.DEPLOY_SSH_KEY }}
+          # ถ้าไม่ตั้ง secret นี้ ค่าว่างจะไม่ตรวจ host key แนะนำให้ตั้ง
+          fingerprint: ${{ secrets.DEPLOY_SSH_FINGERPRINT }}
           script: |
             set -e
             cd /opt/jodjob
             docker compose pull
-            docker compose run --rm app npm run db:migrate
+            docker compose run --rm app node .output/migrate.mjs
             docker compose up -d
       - name: Skip deploy
         if: env.DEPLOY_HOST == ''

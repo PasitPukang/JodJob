@@ -104,9 +104,9 @@ npm run db:seed          # ลบข้อมูลเดิมแล้วใ�
 
 1. push เข้า `main` (หรือ push tag `v*`) → job `image` build production image แล้ว push ไป GitHub Container Registry ที่ `ghcr.io/pasitpukang/jodjob` ด้วย `GITHUB_TOKEN` (ไม่ต้องตั้ง secret เพิ่ม)
 2. tag ของ image: `sha-<short>` ทุกครั้ง, `latest` เมื่อ push เข้า `main`, และ semver (`1.2.3`, `1.2`) เมื่อ push tag เช่น `v1.2.3`
-3. job `deploy` (environment `production`) ทำงานต่อจาก `image` **เฉพาะเมื่อมี secret `DEPLOY_HOST`** ถ้าไม่มีจะข้ามขั้นตอน SSH เอาไว้ใช้ตอนซื้อ VPS แล้ว: SSH เข้าเครื่องแล้วรัน `cd /opt/jodjob && docker compose pull && docker compose run --rm app npm run db:migrate && docker compose up -d`
+3. job `deploy` (environment `production`) ทำงานต่อจาก `image` **เฉพาะเมื่อมี secret `DEPLOY_HOST`** ถ้าไม่มีจะข้ามขั้นตอน SSH เอาไว้ใช้ตอนซื้อ VPS แล้ว: SSH เข้าเครื่องแล้วรัน `cd /opt/jodjob && docker compose pull && docker compose run --rm app node .output/migrate.mjs && docker compose up -d` (production image ไม่มี npm script/drizzle-kit จึงใช้ `migrate.mjs` ที่ bundle ไว้ตอน build และอ่าน migration จาก `/app/migrations`)
 
-secrets ที่ต้องตั้ง (Settings → Environments → `production` → Secrets) เมื่อจะใช้ deploy: `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY` (private key) และบน VPS ต้องมี `/opt/jodjob/docker-compose.yml` ที่ใช้ image จาก ghcr.io (compose ในรีโปนี้เป็นของ dev ใช้ตรง ๆ ไม่ได้) ถ้า package เป็น private ต้อง `docker login ghcr.io` บน VPS ด้วย
+secrets ที่ต้องตั้ง (Settings → Environments → `production` → Secrets) เมื่อจะใช้ deploy: `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY` (private key) และ `DEPLOY_SSH_FINGERPRINT` (ไม่บังคับแต่แนะนำ: fingerprint ของ host key VPS ดูได้จาก `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` ใช้กัน MITM) และบน VPS ต้องมี `/opt/jodjob/docker-compose.yml` ที่ใช้ image จาก ghcr.io (compose ในรีโปนี้เป็นของ dev ใช้ตรง ๆ ไม่ได้) ถ้า package เป็น private ต้อง `docker login ghcr.io` บน VPS ด้วย
 
 ### Dependabot
 
