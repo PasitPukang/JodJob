@@ -74,6 +74,13 @@ npm run db:seed          # ลบข้อมูลเดิมแล้วใ�
 - ผู้ใช้ลบไม่ได้ถ้ายังมีประวัติ (บันทึก คอมเมนต์ เล่ม audit) ให้ปิดใช้งานด้วย `is_active` แทน
 - `/api/health` ตอบ `db: true` เมื่อต่อฐานข้อมูลได้
 
+### ล็อกอิน (AUTH-1)
+
+- API: `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` รายละเอียดใน [docs/api/auth.md](docs/api/auth.md)
+- session เป็น cookie แบบ sealed (httpOnly, Secure, SameSite=Lax) ของ `nuxt-auth-utils` ต้องตั้ง `NUXT_APP_SECRET` (อย่างน้อย 32 ตัวอักษร) ใน `.env`
+- ใส่รหัสผิด 5 ครั้งติดกัน บัญชีถูกล็อก 15 นาที ทุกการล็อกอิน/ล็อกเอาต์เขียนลง `audit_logs`
+- `npm test` รันเฉพาะ unit test ส่วน `npm run test:integration` ต้องมี `DATABASE_URL` ที่ migrate แล้ว (ไม่ตั้งจะข้าม)
+
 ### คำสั่งที่ใช้บ่อย
 
 | คำสั่ง                                           | ใช้ทำอะไร                    |
@@ -92,13 +99,13 @@ npm run db:seed          # ลบข้อมูลเดิมแล้วใ�
 
 รันทุก Pull Request (รวม PR ที่ต่อจาก PR อื่น) และทุกครั้งที่ push เข้า `main` ถ้า push ซ้ำเข้า PR เดิม รอบเก่าจะถูกยกเลิกอัตโนมัติ มี 3 job (ใช้เป็น required checks):
 
-| job      | ทำอะไร                                                                                                                                                                          |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ci`     | `npm ci` → `lint` → `format:check` → `typecheck` → `test` → `build`                                                                                                             |
-| `db`     | เปิด PostgreSQL/PostGIS (`postgis/postgis:17-3.5` เหมือน compose) → `db:migrate` → `db:seed` → `build` → รัน `node .output/server/index.mjs` แล้วเช็คว่า `/api/health` ตอบ `db: true` |
-| `docker` | build production image (`--target production`) โดยไม่ push ใช้ cache ของ GitHub Actions                                                                                           |
+| job      | ทำอะไร                                                                                                                                                                                                                      |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ci`     | `npm ci` → `lint` → `format:check` → `typecheck` → `test` → `build`                                                                                                                                                         |
+| `db`     | เปิด PostgreSQL/PostGIS (`postgis/postgis:17-3.5` เหมือน compose) → `db:migrate` → `db:seed` → `test:integration` → `build` → รัน `node .output/server/index.mjs` แล้วเช็คว่า `/api/health` ตอบ `db: true` และลอง login/me/logout |
+| `docker` | build production image (`--target production`) โดยไม่ push ใช้ cache ของ GitHub Actions                                                                                                                                       |
 
-ค่า `DATABASE_URL`, `SEED_PASSWORD`, `NUXT_SESSION_PASSWORD` ใน job `db` เป็นค่าทดสอบสำหรับ CI เท่านั้น ไม่ใช่ความลับจริง
+ค่า `DATABASE_URL`, `SEED_PASSWORD`, `NUXT_APP_SECRET` ใน job `db` เป็นค่าทดสอบสำหรับ CI เท่านั้น ไม่ใช่ความลับจริง
 
 ### CD (`.github/workflows/cd.yml`)
 

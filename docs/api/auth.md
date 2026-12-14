@@ -1,0 +1,89 @@
+# API ล็อกอิน (AUTH-1)
+
+สัญญา API ระหว่างหน้า `/login` กับ server ห้ามเปลี่ยนรูปแบบโดยไม่แก้เอกสารนี้และแจ้งทีม Frontend
+
+- Zod schema: `loginSchema` และชนิดข้อมูล (`AuthUser`, `LoginResponse`, `MeResponse`, `AuthErrorResponse`) อยู่ที่ `shared/schemas/auth.ts` ใช้ร่วมกันทั้งหน้าเว็บและ server
+- session เป็น cookie ชื่อ `nuxt-auth-session` (sealed ด้วย `NUXT_APP_SECRET`, `HttpOnly`, `Secure`, `SameSite=Lax`, อายุ 8 ชั่วโมง) และมีแถวในตาราง `sessions` คู่กัน
+- หน้าเว็บอ่านผู้ใช้ปัจจุบันได้จาก `useUserSession()` ของ `nuxt-auth-utils` หรือ `GET /api/auth/me`
+
+## ชนิดข้อมูลผู้ใช้ (`AuthUser`)
+
+```ts
+{
+  id: string // uuid
+  name: string
+  email: string // ตัวพิมพ์เล็กเสมอ
+  role: 'student' | 'advisor' | 'admin'
+  mustChangePassword: boolean
+}
+```
+
+## POST `/api/auth/login`
+
+ล็อกอินด้วยอีเมลและรหัสผ่าน ไม่ต้องมี session มาก่อน
+
+Body (JSON) ตรวจด้วย `loginSchema`:
+
+| ฟิลด์      | ชนิด   | เงื่อนไข                                                  |
+| ---------- | ------ | --------------------------------------------------------- |
+| `email`    | string | รูปแบบอีเมล ยาวไม่เกิน 255 (server ตัดช่องว่างและแปลงเป็นตัวพิมพ์เล็กให้) |
+| `password` | string | ยาว 1–200 ตัวอักษร                                         |
+
+การตอบกลับ:
+
+| status | body                                                                    | เมื่อไร                                                         |
+| ------ | ----------------------------------------------------------------------- | --------------------------------------------------------------- |
+| 200    | `{ user: AuthUser, redirectTo }`                                        | ล็อกอินสำเร็จ และตั้ง cookie session                               |
+| 400    | `{ message: 'ข้อมูลไม่ถูกต้อง', data: { issues: [{ path, message }] } }`  | body ไม่ผ่าน `loginSchema`                                       |
+| 401    | `{ message: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง' }`                                | ไม่พบอีเมล รหัสผิด หรือบัญชีถูกปิดใช้งาน (ข้อความเดียวกันทุกกรณี)       |
+| 423    | `{ message: 'บัญชีถูกล็อกชั่วคราว ลองใหม่ใน N นาที', retryAfterMinutes: N }` | บัญชีถูกล็อกอยู่ หรือเพิ่งใส่รหัสผิดครบ 5 ครั้ง (มี header `Retry-After` เป็นวินาที) |
+
+`redirectTo`:
+
+- `mustChangePassword = true` → `/change-password` (ทุก role)
+- ไม่งั้นตาม role: `/student`, `/advisor`, `/admin`
+
+ตัวอย่าง 200:
+
+```json
+{
+  "user": {
+    "id": "bda2c770-736f-49c7-89be-1fad4c90685a",
+    "name": "ผู้ดูแลระบบ",
+    "email": "admin@jodjob.test",
+    "role": "admin",
+    "mustChangePassword": true
+  },
+  "redirectTo": "/change-password"
+}
+```
+
+กติกาการล็อกบัญชี:
+
+- รหัสผิดแต่ละครั้งนับ `failed_attempts` เพิ่ม 1 ครบ 5 ครั้งตั้ง `locked_until = ตอนนี้ + 15 นาที` แล้วนับใหม่จาก 0 (ครั้งที่ 5 ตอบ 423 เลย)
+- ระหว่างถูกล็อก ใส่รหัสถูกก็ได้ 423 (server ไม่ตรวจรหัสเลย)
+- ล็อกอินสำเร็จรีเซ็ต `failed_attempts = 0` และ `locked_until = null`
+- อ่านและแก้แถวผู้ใช้ใน transaction เดียว (`SELECT ... FOR UPDATE`) request ที่ยิงพร้อมกันจึงนับครั้งผิดได้ถูกต้อง
+- อีเมลที่ไม่มีในระบบ server ยัง verify argon2 กับ hash ปลอม เพื่อให้เวลาตอบใกล้เคียงกรณีรหัสผิด
+
+## POST `/api/auth/logout`
+
+ลบแถวใน `sessions` ลบ cookie และตอบ `204` ไม่มี body เรียกซ้ำหรือเรียกตอนไม่ได้ล็อกอินก็ได้ 204
+
+## GET `/api/auth/me`
+
+| status | body                                     | เมื่อไร                                                        |
+| ------ | ---------------------------------------- | -------------------------------------------------------------- |
+| 200    | `{ user: AuthUser }`                     | session ยังใช้ได้ (ข้อมูลผู้ใช้อ่านใหม่จากฐานข้อมูล)                  |
+| 401    | `{ message: 'กรุณาเข้าสู่ระบบ', ... }`      | ไม่มี cookie, logout แล้ว, session หมดอายุ หรือผู้ใช้ถูกปิดใช้งาน |
+
+## Audit log
+
+ทุกเหตุการณ์เขียนลง `audit_logs` พร้อม IP (ไม่เก็บรหัสผ่านเด็ดขาด) ผ่าน `server/utils/audit.ts` (`writeAudit`) หรือ `server/services/audit.ts` (`recordAudit`):
+
+| action           | actor_id    | detail                                                          |
+| ---------------- | ----------- | --------------------------------------------------------------- |
+| `login_success`  | ผู้ใช้        | `{ sessionId }`                                                 |
+| `login_failed`   | ผู้ใช้หรือ null | `{ reason: 'wrong_password' \| 'locked' \| 'inactive' \| 'unknown_email', attempt?, email? }` |
+| `account_locked` | ผู้ใช้        | `{ minutes: 15, lockedUntil }`                                  |
+| `logout`         | ผู้ใช้        | `{ sessionId }`                                                 |
