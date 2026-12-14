@@ -20,4 +20,9 @@ describe('countWorkdays', () => {
   it('start หลัง end ได้ 0', () => {
     expect(countWorkdays(new Date(2026, 2, 13), new Date(2026, 2, 2))).toBe(0)
   })
+
+  it('ไม่หลุดวันสุดท้ายเมื่อช่วงคร่อมวันเปลี่ยน DST ตอนเที่ยงคืน', () => {
+    // ก.ย. 2026 มีวันทำงาน 22 วัน (Santiago เลื่อนเวลาเที่ยงคืน 6 ก.ย.)
+    expect(countWorkdays(new Date(2026, 8, 1), new Date(2026, 8, 30))).toBe(22)
+  })
 })
