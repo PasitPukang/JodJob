@@ -56,7 +56,23 @@ npm install
 npm run dev              # เปิด http://localhost:3000
 ```
 
-ตอนนี้แอปยังไม่เชื่อมฐานข้อมูล (จะเพิ่มในสตอรี่ FND-3) จึงรันได้โดยไม่ต้องมี PostgreSQL
+ต้องมี PostgreSQL ที่ต่อได้ตาม `DATABASE_URL` ใน `.env` (เช่นรันเฉพาะฐานข้อมูลด้วย `docker compose up db`)
+
+### ฐานข้อมูล (Drizzle)
+
+schema อยู่ที่ `server/db/schema.ts` (16 ตาราง) และ migration อยู่ที่ `server/db/migrations/` ห้ามแก้ฐานข้อมูลด้วยมือ
+
+```bash
+docker compose up -d db  # เปิดฐานข้อมูล
+npm run db:migrate       # สร้าง/อัปเดตตารางตาม migration
+npm run db:seed          # ลบข้อมูลเดิมแล้วใส่ข้อมูลเดโม (รันซ้ำได้ ต้องตั้ง ALLOW_SEED=1 ใน .env ก่อน)
+```
+
+- แก้ `schema.ts` แล้วรัน `npm run db:generate` เพื่อสร้างไฟล์ migration ใหม่ แล้ว commit ไฟล์นั้นด้วย
+- ข้อมูลเดโม: รุ่น 2/2569, แอดมิน `admin@jodjob.test`, อาจารย์ `advisor1@jodjob.test` และ `advisor2@jodjob.test`, นักศึกษา `student01@jodjob.test` ถึง `student10@jodjob.test` รหัสผ่านทุกคนคือค่า `SEED_PASSWORD` ใน `.env`
+- `db:seed` ลบข้อมูลทั้งหมดก่อนใส่ใหม่ ห้ามรันกับฐานข้อมูลจริง (สคริปต์จะรันเฉพาะเมื่อ `ALLOW_SEED=1` ไม่รันเมื่อ `NODE_ENV=production` และพิมพ์ host ของฐานข้อมูลก่อนล้างข้อมูล)
+- ผู้ใช้ลบไม่ได้ถ้ายังมีประวัติ (บันทึก คอมเมนต์ เล่ม audit) ให้ปิดใช้งานด้วย `is_active` แทน
+- `/api/health` ตอบ `db: true` เมื่อต่อฐานข้อมูลได้
 
 ### คำสั่งที่ใช้บ่อย
 
@@ -65,6 +81,9 @@ npm run dev              # เปิด http://localhost:3000
 | `npm run dev`                                  | รันโหมดพัฒนา                  |
 | `npm run build`                                | build สำหรับ production      |
 | `npm run typecheck`                            | ตรวจ TypeScript             |
+| `npm run db:generate`                          | สร้าง migration จาก schema   |
+| `npm run db:migrate`                           | รัน migration                |
+| `npm run db:seed`                              | ใส่ข้อมูลเดโม                  |
 | `docker build --target production -t jodjob .` | สร้าง image สำหรับ production |
 
 ## CI
