@@ -1,0 +1,79 @@
+name: CD
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+
+permissions:
+  contents: read
+  packages: write
+
+# ไม่ยกเลิกรอบที่กำลัง push image อยู่ แต่ให้รอทีละรอบ
+concurrency:
+  group: cd-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # ghcr.io ต้องเป็นตัวพิมพ์เล็กทั้งหมด
+  IMAGE: ghcr.io/pasitpukang/jodjob
+
+jobs:
+  image:
+    name: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=sha,prefix=sha-,format=short
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: production
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # ใช้ภายหลังเมื่อซื้อ VPS แล้ว: ถ้ายังไม่ตั้ง secret DEPLOY_HOST ขั้นตอน SSH จะถูกข้าม
+  # secrets ใช้ใน `if` ระดับ job ไม่ได้ จึงส่งผ่าน env แล้วเช็คที่ระดับ step
+  deploy:
+    name: deploy
+    needs: image
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+    steps:
+      - name: Deploy over SSH
+        if: env.DEPLOY_HOST != ''
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          script: |
+            cd /opt/jodjob
+            docker compose pull
+            docker compose run --rm app npm run db:migrate
+            docker compose up -d
+      - name: Skip deploy
+        if: env.DEPLOY_HOST == ''
+        run: echo "DEPLOY_HOST is not set, skipping deploy"
