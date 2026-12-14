@@ -1,8 +1,8 @@
 name: CI
 
 on:
+  # รันกับทุก PR รวมถึง PR ที่ต่อจาก PR อื่น (stacked)
   pull_request:
-    branches: [main]
   push:
     branches: [main]
 
