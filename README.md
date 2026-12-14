@@ -56,13 +56,62 @@ npm install
 npm run dev              # เปิด http://localhost:3000
 ```
 
-ตอนนี้แอปยังไม่เชื่อมฐานข้อมูล (จะเพิ่มในสตอรี่ FND-3) จึงรันได้โดยไม่ต้องมี PostgreSQL
+ต้องมี PostgreSQL ที่ต่อได้ตาม `DATABASE_URL` ใน `.env` (เช่นรันเฉพาะฐานข้อมูลด้วย `docker compose up db`)
+
+### ฐานข้อมูล (Drizzle)
+
+schema อยู่ที่ `server/db/schema.ts` (16 ตาราง) และ migration อยู่ที่ `server/db/migrations/` ห้ามแก้ฐานข้อมูลด้วยมือ
+
+```bash
+docker compose up -d db  # เปิดฐานข้อมูล
+npm run db:migrate       # สร้าง/อัปเดตตารางตาม migration
+npm run db:seed          # ลบข้อมูลเดิมแล้วใส่ข้อมูลเดโม (รันซ้ำได้ ต้องตั้ง ALLOW_SEED=1 ใน .env ก่อน)
+```
+
+- แก้ `schema.ts` แล้วรัน `npm run db:generate` เพื่อสร้างไฟล์ migration ใหม่ แล้ว commit ไฟล์นั้นด้วย
+- ข้อมูลเดโม: รุ่น 2/2569, แอดมิน `admin@jodjob.test`, อาจารย์ `advisor1@jodjob.test` และ `advisor2@jodjob.test`, นักศึกษา `student01@jodjob.test` ถึง `student10@jodjob.test` รหัสผ่านทุกคนคือค่า `SEED_PASSWORD` ใน `.env`
+- `db:seed` ลบข้อมูลทั้งหมดก่อนใส่ใหม่ ห้ามรันกับฐานข้อมูลจริง (สคริปต์จะรันเฉพาะเมื่อ `ALLOW_SEED=1` ไม่รันเมื่อ `NODE_ENV=production` และพิมพ์ host ของฐานข้อมูลก่อนล้างข้อมูล)
+- ผู้ใช้ลบไม่ได้ถ้ายังมีประวัติ (บันทึก คอมเมนต์ เล่ม audit) ให้ปิดใช้งานด้วย `is_active` แทน
+- `/api/health` ตอบ `db: true` เมื่อต่อฐานข้อมูลได้
 
 ### คำสั่งที่ใช้บ่อย
 
-| คำสั่ง | ใช้ทำอะไร |
-| --- | --- |
-| `npm run dev` | รันโหมดพัฒนา |
-| `npm run build` | build สำหรับ production |
-| `npm run typecheck` | ตรวจ TypeScript |
+| คำสั่ง                                           | ใช้ทำอะไร                    |
+| ---------------------------------------------- | --------------------------- |
+| `npm run dev`                                  | รันโหมดพัฒนา                  |
+| `npm run build`                                | build สำหรับ production      |
+| `npm run typecheck`                            | ตรวจ TypeScript             |
+| `npm run db:generate`                          | สร้าง migration จาก schema   |
+| `npm run db:migrate`                           | รัน migration                |
+| `npm run db:seed`                              | ใส่ข้อมูลเดโม                  |
 | `docker build --target production -t jodjob .` | สร้าง image สำหรับ production |
+
+## CI/CD
+
+### CI (`.github/workflows/ci.yml`)
+
+รันทุก Pull Request (รวม PR ที่ต่อจาก PR อื่น) และทุกครั้งที่ push เข้า `main` ถ้า push ซ้ำเข้า PR เดิม รอบเก่าจะถูกยกเลิกอัตโนมัติ มี 3 job (ใช้เป็น required checks):
+
+| job      | ทำอะไร                                                                                                                                                                          |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ci`     | `npm ci` → `lint` → `format:check` → `typecheck` → `test` → `build`                                                                                                             |
+| `db`     | เปิด PostgreSQL/PostGIS (`postgis/postgis:17-3.5` เหมือน compose) → `db:migrate` → `db:seed` → `build` → รัน `node .output/server/index.mjs` แล้วเช็คว่า `/api/health` ตอบ `db: true` |
+| `docker` | build production image (`--target production`) โดยไม่ push ใช้ cache ของ GitHub Actions                                                                                           |
+
+ค่า `DATABASE_URL`, `SEED_PASSWORD`, `NUXT_SESSION_PASSWORD` ใน job `db` เป็นค่าทดสอบสำหรับ CI เท่านั้น ไม่ใช่ความลับจริง
+
+### CD (`.github/workflows/cd.yml`)
+
+1. push เข้า `main` (หรือ push tag `v*`) → job `image` build production image แล้ว push ไป GitHub Container Registry ที่ `ghcr.io/pasitpukang/jodjob` ด้วย `GITHUB_TOKEN` (ไม่ต้องตั้ง secret เพิ่ม)
+2. tag ของ image: `sha-<short>` ทุกครั้ง, `latest` เมื่อ push เข้า `main`, และ semver (`1.2.3`, `1.2`) เมื่อ push tag เช่น `v1.2.3`
+3. job `deploy` (environment `production`) ทำงานต่อจาก `image` **เฉพาะเมื่อมี secret `DEPLOY_HOST`** ถ้าไม่มีจะข้ามขั้นตอน SSH เอาไว้ใช้ตอนซื้อ VPS แล้ว: SSH เข้าเครื่องแล้วรัน `cd /opt/jodjob && docker compose pull && docker compose run --rm app node .output/migrate.mjs && docker compose up -d` (production image ไม่มี npm script/drizzle-kit จึงใช้ `migrate.mjs` ที่ bundle ไว้ตอน build และอ่าน migration จาก `/app/migrations`)
+
+secrets ที่ต้องตั้ง (Settings → Environments → `production` → Secrets) เมื่อจะใช้ deploy: `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY` (private key) และ `DEPLOY_SSH_FINGERPRINT` (ไม่บังคับแต่แนะนำ: fingerprint ของ host key VPS ดูได้จาก `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` ใช้กัน MITM) และบน VPS ต้องมี `/opt/jodjob/docker-compose.yml` ที่ใช้ image จาก ghcr.io (compose ในรีโปนี้เป็นของ dev ใช้ตรง ๆ ไม่ได้) ถ้า package เป็น private ต้อง `docker login ghcr.io` บน VPS ด้วย
+
+### Dependabot
+
+`.github/dependabot.yml` ตรวจ npm และ GitHub Actions ทุกสัปดาห์ เปิด PR ได้พร้อมกันไม่เกิน 5 และรวม minor/patch เป็น PR เดียว
+
+### สิ่งที่คนต้องตั้งเองใน GitHub
+
+Settings → Rules → Rulesets (ของ `main`) → เปิด "Require status checks to pass" แล้วเพิ่ม check ชื่อ `ci`, `db` และ `docker` เพื่อให้ merge ไม่ได้ถ้าไม่ผ่าน

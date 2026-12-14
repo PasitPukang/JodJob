@@ -10,7 +10,8 @@ import { fileURLToPath } from 'node:url'
 const REPO = 'PasitPukang/JodJob'
 const here = dirname(fileURLToPath(import.meta.url))
 const { labels, issues } = JSON.parse(readFileSync(join(here, 'issues.json'), 'utf8'))
-const gh = (args) => execFileSync('gh', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+const gh = (args) =>
+  execFileSync('gh', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
 
 try {
   gh(['auth', 'status'])
@@ -21,12 +22,25 @@ try {
 
 console.log(`สร้าง label ${labels.length} อัน`)
 for (const l of labels) {
-  gh(['label', 'create', l.name, '--color', l.color, '--description', l.description, '--force', '-R', REPO])
+  gh([
+    'label',
+    'create',
+    l.name,
+    '--color',
+    l.color,
+    '--description',
+    l.description,
+    '--force',
+    '-R',
+    REPO
+  ])
   console.log('  ✓', l.name)
 }
 
 const existing = new Set(
-  JSON.parse(gh(['issue', 'list', '-R', REPO, '--state', 'all', '--limit', '500', '--json', 'title'])).map((i) => i.title)
+  JSON.parse(
+    gh(['issue', 'list', '-R', REPO, '--state', 'all', '--limit', '500', '--json', 'title'])
+  ).map((i) => i.title)
 )
 
 const dir = mkdtempSync(join(tmpdir(), 'jodjob-'))
@@ -39,7 +53,17 @@ try {
     }
     const file = join(dir, `${it.id}.md`)
     writeFileSync(file, it.body, 'utf8')
-    const url = gh(['issue', 'create', '-R', REPO, '--title', it.title, '--body-file', file, ...it.labels.flatMap((l) => ['--label', l])]).trim()
+    const url = gh([
+      'issue',
+      'create',
+      '-R',
+      REPO,
+      '--title',
+      it.title,
+      '--body-file',
+      file,
+      ...it.labels.flatMap((l) => ['--label', l])
+    ]).trim()
     console.log('  ✓', it.title, url)
     made++
   }

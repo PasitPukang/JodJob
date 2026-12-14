@@ -16,7 +16,7 @@ CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
 # ---------- build: สร้าง .output ----------
 FROM base AS build
 COPY . .
-RUN npm run build
+RUN npm run build && npm run build:migrate
 
 # ---------- production: รันเฉพาะผลลัพธ์ที่ build แล้ว ----------
 FROM node:22-alpine AS production
@@ -25,5 +25,7 @@ ENV NODE_ENV=production \
     NITRO_HOST=0.0.0.0 \
     NITRO_PORT=3000
 COPY --from=build /app/.output ./.output
+COPY --from=build /app/server/db/migrations ./migrations
+USER node
 EXPOSE 3000
 CMD ["node", ".output/server/index.mjs"]
