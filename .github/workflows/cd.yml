@@ -7,7 +7,6 @@ on:
 
 permissions:
   contents: read
-  packages: write
 
 # ไม่ยกเลิกรอบที่กำลัง push image อยู่ แต่ให้รอทีละรอบ
 concurrency:
@@ -23,6 +22,10 @@ jobs:
     name: image
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # ให้สิทธิ์ push image เฉพาะ job นี้ (job deploy ไม่ต้องใช้)
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
