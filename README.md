@@ -32,4 +32,37 @@ Nuxt 4 · Vue 3 · Nuxt UI · Tailwind · Zod · PostgreSQL + PostGIS · Drizzle
 
 ## วิธีรัน
 
-ยังไม่มีโค้ด จะเพิ่มใน Sprint 1 (สตอรี่ FND-1): `docker compose up`
+### รันด้วย Docker (แนะนำ)
+
+ต้องติดตั้ง [Docker](https://docs.docker.com/get-docker/) ก่อน
+
+```bash
+cp .env.example .env     # สร้างไฟล์ตั้งค่า แล้วแก้ค่าใน .env ตามต้องการ
+docker compose up        # เริ่มทั้งแอปและฐานข้อมูล (ครั้งแรกจะ build นานหน่อย)
+```
+
+เปิด <http://localhost:3000> ในเบราว์เซอร์ ตรวจสถานะได้ที่ <http://localhost:3000/api/health>
+
+- แก้โค้ดแล้วหน้าเว็บรีโหลดให้เอง (live reload)
+- หยุด: `Ctrl+C` หรือ `docker compose down` (เพิ่ม `-v` ถ้าต้องการลบข้อมูลฐานข้อมูลด้วย)
+
+### รันโดยไม่ใช้ Docker
+
+ต้องมี Node.js 22 ขึ้นไป
+
+```bash
+cp .env.example .env
+npm install
+npm run dev              # เปิด http://localhost:3000
+```
+
+ตอนนี้แอปยังไม่เชื่อมฐานข้อมูล (จะเพิ่มในสตอรี่ FND-3) จึงรันได้โดยไม่ต้องมี PostgreSQL
+
+### คำสั่งที่ใช้บ่อย
+
+| คำสั่ง | ใช้ทำอะไร |
+| --- | --- |
+| `npm run dev` | รันโหมดพัฒนา |
+| `npm run build` | build สำหรับ production |
+| `npm run typecheck` | ตรวจ TypeScript |
+| `docker build --target production -t jodjob .` | สร้าง image สำหรับ production |
