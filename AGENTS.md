@@ -11,15 +11,15 @@ Stack: Nuxt 4, Vue 3, Nuxt UI, Tailwind, Zod, PostgreSQL + PostGIS, Drizzle ORM,
 
 ## ทีมและโมเดล
 
-| แผนก | Agent | โมเดล | รับผิดชอบ |
-| --- | --- | --- | --- |
-| วางแผนและเอกสาร | PM | Sonnet | แตกงาน จัดลำดับ ตรวจว่าสตอรี่ผ่าน Definition of Ready |
-| วางแผนและเอกสาร | Docs | Haiku | README เอกสาร API คำอธิบาย PR |
-| DevOps | DevOps | Sonnet | Docker, CI, ค่าตั้งโปรเจกต์ |
-| Backend | Backend-DB | Opus | schema, migration, service |
-| Backend | Backend-Auth | Opus | ล็อกอิน session สิทธิ์ตาม role |
-| Frontend | Frontend-1, Frontend-2 | Sonnet | หน้าเว็บตามภาพร่างหน้าจอ |
-| QA และ Security | QA/Sec | Opus | รีวิว PR เขียน test ตรวจ security |
+| แผนก            | Agent                  | โมเดล  | รับผิดชอบ                                         |
+| --------------- | ---------------------- | ------ | ----------------------------------------------- |
+| วางแผนและเอกสาร | PM                     | Sonnet | แตกงาน จัดลำดับ ตรวจว่าสตอรี่ผ่าน Definition of Ready |
+| วางแผนและเอกสาร | Docs                   | Haiku  | README เอกสาร API คำอธิบาย PR                    |
+| DevOps          | DevOps                 | Sonnet | Docker, CI, ค่าตั้งโปรเจกต์                         |
+| Backend         | Backend-DB             | Opus   | schema, migration, service                      |
+| Backend         | Backend-Auth           | Opus   | ล็อกอิน session สิทธิ์ตาม role                       |
+| Frontend        | Frontend-1, Frontend-2 | Sonnet | หน้าเว็บตามภาพร่างหน้าจอ                            |
+| QA และ Security | QA/Sec                 | Opus   | รีวิว PR เขียน test ตรวจ security                  |
 
 ## ขั้นตอนต่อ 1 สตอรี่
 
