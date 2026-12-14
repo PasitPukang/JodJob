@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JodJob บอร์ดงาน</title>
+<meta name="claude:search" content="บอร์ดงานแบบ Jira สำหรับโปรเจคจบ JodJob ระบบ Logbook ฝึกงาน มีบอร์ด Kanban แยกตาม Sprint, Backlog ทั้งหมด และ workflow ของแต่ละฟังก์ชัน คลิกการ์ดเพื่อดู user story เงื่อนไขยอมรับ ขั้นตอนการทำงาน task ย่อย และชื่อ branch การ์ดสีเหลืองบอกงานถัดไปที่ควรทำ">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#f1f1ee);--mute:light-dark(#5c5c58,#a9a9a3);--plane:light-dark(#d8d8d4,#2c2c2a);--soft:light-dark(#efefec,#232322);--line:light-dark(#cfcfca,#3a3a37);--yel:#ffe600}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk","IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:600;line-height:1.15;margin:0}
+button,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font-family:ui-monospace,Menlo,monospace;font-size:.88em}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{border-bottom:1px solid var(--line)}
+.top{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:end;justify-content:space-between;padding:28px 0 20px}
+.top h1{font-size:34px}
+.top p{margin:6px 0 0;color:var(--mute)}
+.meter{flex:1 1 280px;max-width:420px}
+.meter b{font-size:28px}
+.bar{height:10px;background:var(--plane);margin-top:8px}
+.bar i{display:block;height:100%;background:var(--ink)}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
+nav.tabs a{padding:12px 16px;color:var(--mute);text-decoration:none;border-bottom:3px solid transparent;font-weight:500}
+nav.tabs a.on{color:var(--ink);border-color:var(--ink)}
+</style>
+<header>
+<div class="wrap">
+<div class="top">
+<div>
+<h1>JodJob · บอร์ดงาน</h1>
+<p>โปรเจคจบ · 7 Sprint ถึงวันพร้อมพรีเซ็น 8 มี.ค. 2027</p>
+</div>
+<div class="meter" aria-live="polite">
+<div><b id="pct">0%</b> <span id="pts" style="color:var(--mute)"></span></div>
+<div class="bar"><i id="barfill" style="width:0"></i></div>
+</div>
+</div>
+<nav class="tabs" aria-label="มุมมอง">
+<a href="#board" data-v="board">บอร์ด</a>
+<a href="#backlog" data-v="backlog">Backlog</a>
+<a href="#workflow" data-v="workflow">Workflow</a>
+</nav>
+</div>
+</header>
+
+<style>
+.next{background:var(--yel);color:#111;margin:24px 0 8px;padding:22px 24px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+.next small{font-weight:600;font-size:14px;display:block}
+.next h2{font-size:24px;margin-top:4px}
+.next code{background:rgba(0,0,0,.08);padding:2px 6px}
+.btn{min-height:44px;padding:0 18px;border:2px solid currentColor;background:transparent;font-weight:600}
+.btn.solid{background:#111;color:#fff;border-color:#111}
+.sync{font-size:13px;color:var(--mute);margin:0 0 8px}
+</style>
+<div class="wrap">
+<section class="next" id="next" aria-label="งานถัดไป"></section>
+<p class="sync" id="sync">กำลังโหลดสถานะงาน…</p>
+</div>
+
+<style>
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.chip{min-height:44px;padding:0 14px;border:1px solid var(--line);background:var(--bg);font-size:14px}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sdates{color:var(--mute);font-size:14px;margin:-4px 0 16px}
+.cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:48px}
+@media(max-width:900px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.cols{grid-template-columns:minmax(0,1fr)}}
+.col{background:var(--soft);padding:12px;min-height:160px}
+.col h3{font-size:15px;display:flex;justify-content:space-between;margin:2px 4px 12px}
+.card{display:block;width:100%;text-align:left;background:var(--bg);border:1px solid var(--line);padding:12px 14px;margin-bottom:10px}
+.card:hover{border-color:var(--ink)}
+.card .id{font-size:13px;color:var(--mute);display:flex;justify-content:space-between;gap:8px}
+.card .t{font-weight:600;margin:4px 0 8px;line-height:1.35}
+.card .m{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute)}
+.card .wait{font-size:13px;margin-top:6px;color:var(--ink);background:var(--plane);padding:2px 8px;display:inline-block}
+.card.isnext{outline:4px solid var(--yel);outline-offset:-1px}
+</style>
+<main class="wrap">
+<section id="v-board" hidden>
+<div class="chips" id="sprints" role="group" aria-label="เลือก Sprint"></div>
+<p class="sdates" id="sdates"></p>
+<div class="cols" id="cols"></div>
+</section>
+
+<style>
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+.sp{font-size:20px;margin:32px 0 8px;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.sp span{font-size:14px;color:var(--mute);font-weight:400}
+.link{background:none;border:0;padding:0;text-align:left;font-weight:600;text-decoration:underline;text-underline-offset:3px;min-height:32px}
+.st{font-size:13px;padding:2px 8px;background:var(--plane);white-space:nowrap}
+.st.done{background:var(--ink);color:var(--bg)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<section id="v-backlog" hidden></section>
+
+<style>
+.ep{margin:36px 0 8px;font-size:22px}
+.flow{border-top:1px solid var(--line);padding:18px 0}
+.flow h3{font-size:17px;margin-bottom:12px}
+.steps{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}
+.steps li{flex:1 1 200px;max-width:300px;background:var(--soft);padding:10px 12px;font-size:14px;line-height:1.45;position:relative}
+.steps li b{display:block;font-size:12px;margin-bottom:4px}
+.who{display:inline-block;padding:1px 8px;font-size:12px;font-weight:600;margin-right:6px;background:var(--plane)}
+.who.sys{background:var(--ink);color:var(--bg)}
+.who.dev{background:transparent;border:1px solid var(--ink)}
+</style>
+<section id="v-workflow" hidden></section>
+</main>
+
+<style>
+.shade{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(640px,100%);background:var(--bg);z-index:11;overflow-y:auto;padding:24px 24px 64px;border-left:1px solid var(--line)}
+.drawer .x{position:absolute;top:12px;right:12px;width:44px;height:44px;border:0;background:var(--soft);font-size:22px}
+.drawer .meta{color:var(--mute);font-size:14px;padding-right:56px}
+.drawer h2{font-size:26px;margin:6px 0 12px;padding-right:40px}
+.drawer h4{font-size:15px;margin:24px 0 8px}
+.drawer ul,.drawer ol{margin:0;padding-left:22px}
+.drawer li{margin-bottom:6px}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--ink);margin-top:8px}
+.seg button{min-height:44px;border:0;background:transparent;font-size:14px;border-right:1px solid var(--ink)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--ink);color:var(--bg);font-weight:600}
+.vflow{list-style:none;padding:0!important;counter-reset:f}
+.vflow li{counter-increment:f;display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.vflow li::before{content:counter(f);width:28px;height:28px;background:var(--plane);display:grid;place-items:center;font-weight:600;font-size:13px}
+.task{display:flex;gap:10px;align-items:flex-start;min-height:40px;padding:6px 0}
+.task input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--ink);flex:none}
+.git{background:var(--soft);padding:12px 14px;font-size:14px}
+.git div{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.copy{min-height:40px;padding:0 12px;border:1px solid var(--ink);background:var(--bg);font-size:13px}
+.dep{display:inline-block;margin:0 6px 6px 0}
+</style>
+<div id="drawerRoot"></div>
+
+<script>
+{
+const SPRINTS=[
+{id:'S0',name:'วิเคราะห์และตั้งต้น',from:'2026-12-15',to:'2026-12-21'},
+{id:'S1',name:'ตั้งโปรเจกต์ + ล็อกอิน',from:'2026-12-22',to:'2027-01-04'},
+{id:'S2',name:'บันทึกรายวัน',from:'2027-01-05',to:'2027-01-18'},
+{id:'S3',name:'อาจารย์ + แอดมิน',from:'2027-01-19',to:'2027-02-01'},
+{id:'S4',name:'สรุปพรีเซ็น + ให้คะแนน',from:'2027-02-02',to:'2027-02-15'},
+{id:'S5',name:'รูปเล่ม + อนุมัติ',from:'2027-02-16',to:'2027-03-01'},
+{id:'S6',name:'ทดสอบ เก็บงาน ทำสไลด์',from:'2027-03-02',to:'2027-03-08'}];
+const EPICS={PLAN:'งานเตรียม',FND:'ตั้งโปรเจกต์',AUTH:'ล็อกอินและสิทธิ์',LOG:'บันทึกรายวัน',ADV:'อาจารย์ติดตาม',ADM:'แอดมิน',PRE:'สรุปพรีเซ็น',SLOT:'จองรอบและให้คะแนน',RPT:'รูปเล่มรายงาน',MAP:'แผนที่บริษัท',QA:'ทดสอบและเตรียมพรีเซ็น'};
+const STATUS=[['todo','To do'],['doing','กำลังทำ'],['review','รอรีวิว MR'],['done','เสร็จ']];
+const N='นศ.',A='อาจารย์',AD='แอดมิน',U='ผู้ใช้',SY='ระบบ',D='Dev',CI='CI';
+const ST=[
+{id:'S0-1',e:'PLAN',s:'S0',p:0,b:'',t:'ขอแบบฟอร์มเล่มรายงานของคณะ',story:'ในฐานะผู้พัฒนา ฉันต้องการแบบฟอร์มเล่มจริงของคณะ เพื่อออกแบบรูปเล่มให้ตรง',ac:['ได้ไฟล์ตัวอย่างเล่มหรือแบบฟอร์มอย่างน้อย 1 ฉบับ'],flow:[[D,'ทักอาจารย์หรือรุ่นพี่ขอตัวอย่างเล่ม'],[D,'สรุปหัวข้อ ฟอนต์ ระยะขอบ ลงเอกสารแผน']],tasks:['ขอไฟล์ตัวอย่าง','จดหัวข้อและรูปแบบหน้า']},
+{id:'S0-2',e:'PLAN',s:'S0',p:0,b:'',t:'ถามเกณฑ์ให้คะแนนพรีเซ็น',story:'ในฐานะผู้พัฒนา ฉันต้องการรู้เกณฑ์ให้คะแนนจริง เพื่อทำหน้าให้คะแนนให้ตรง',ac:['ได้รายการเกณฑ์และคะแนนเต็มแต่ละข้อ'],flow:[[D,'ถามอาจารย์ว่าให้คะแนนพรีเซ็นฝึกงานด้วยเกณฑ์อะไร'],[D,'บันทึกเป็นข้อมูล seed ของ rubric_items']],tasks:['ถามอาจารย์','เขียนลง seed']},
+{id:'S0-3',e:'PLAN',s:'S0',p:0,b:'',t:'หาเพื่อนทดลองใช้ 10 คน',story:'ในฐานะผู้พัฒนา ฉันต้องการผู้ใช้จริง เพื่อมีผลการใช้งานไปโชว์กรรมการ',ac:['มีรายชื่อเพื่อนที่ตกลงใช้ตั้งแต่ 19 ม.ค. อย่างน้อย 10 คน'],flow:[[D,'อธิบายระบบสั้นๆ ในกลุ่มเพื่อนรุ่นเดียวกัน'],[D,'เก็บรายชื่อและบริษัทที่ฝึกงาน']],tasks:['ประกาศในกลุ่ม','เก็บรายชื่อ']},
+{id:'S0-4',e:'PLAN',s:'S0',p:0,b:'',t:'สร้าง repo และเปิด Issue ทุกสตอรี่',story:'ในฐานะผู้พัฒนา ฉันต้องการ Issue ครบทุกสตอรี่ เพื่อติดตามงานแบบบริษัท',ac:['repo ป้องกัน main แล้ว','มี Issue ครบตามบอร์ดนี้'],flow:[[D,'สร้าง repo บน GitHub'],[D,'ตั้ง branch protection ให้ main'],[D,'เปิด Issue และ label ตาม Epic']],tasks:['สร้าง repo','ตั้ง branch protection','เปิด Issue ครบ']},
+{id:'S0-5',e:'PLAN',s:'S0',p:0,b:'',t:'ร่างหน้าจอหลัก 3 role',story:'ในฐานะผู้พัฒนา ฉันต้องการภาพร่างหน้าจอ เพื่อให้สตอรี่ที่มีหน้าจอผ่าน Definition of Ready',ac:['มีภาพร่างหน้านักศึกษา อาจารย์ และแอดมิน'],flow:[[D,'ร่างหน้าบันทึกวันนี้ (มือถือ)'],[D,'ร่างหน้ารวมของอาจารย์'],[D,'ร่างหน้าแอดมิน']],tasks:['หน้านักศึกษา','หน้าอาจารย์','หน้าแอดมิน']},
+{id:'S0-6',e:'PLAN',s:'S0',p:0,b:'',t:'ทดลอง export .docx ภาษาไทย',story:'ในฐานะผู้พัฒนา ฉันต้องการรู้ก่อนว่าเล่ม .docx ภาษาไทยทำได้ เพื่อลดความเสี่ยงช่วงท้าย',ac:['ได้ไฟล์ .docx 1 หน้าที่ภาษาไทยไม่เพี้ยนทั้งใน Word และ PDF'],flow:[[D,'เขียนสคริปต์สั้นด้วยไลบรารี docx'],[D,'เปิดใน Word เช็กสระและวรรณยุกต์'],[D,'แปลงเป็น PDF ด้วย LibreOffice แล้วเช็กอีกรอบ']],tasks:['สคริปต์สร้าง docx','เช็กใน Word','แปลง PDF']},
+
+{id:'FND-1',e:'FND',s:'S1',p:3,dep:['S0-4'],b:'chore/FND-1-project-setup',t:'รันทั้งระบบด้วยคำสั่งเดียว',story:'ในฐานะนักพัฒนา ฉันต้องการรันทั้งระบบด้วยคำสั่งเดียว เพื่อเริ่มงานได้ทุกเครื่อง',ac:['docker compose up แล้วเปิด localhost:3000 ได้','มี .env.example และวิธีรันใน README'],flow:[[D,'สร้างโปรเจกต์ Nuxt 4 + TypeScript strict'],[D,'ติดตั้ง Nuxt UI, Tailwind, Zod'],[D,'เขียน docker-compose.yml: app + PostgreSQL/PostGIS'],[D,'ใส่ค่าตั้งใน .env.example'],[SY,'docker compose up แล้วหน้าเว็บขึ้น']],tasks:['สร้างโปรเจกต์ Nuxt 4','ติดตั้ง Nuxt UI + Tailwind + Zod','docker-compose.yml','.env.example + README']},
+{id:'FND-2',e:'FND',s:'S1',p:2,dep:['FND-1'],b:'chore/FND-2-ci-pipeline',t:'CI ตรวจทุก MR',story:'ในฐานะนักพัฒนา ฉันต้องการให้ CI ตรวจทุก MR เพื่อไม่ให้โค้ดพังเข้า main',ac:['ทุก MR รัน lint, typecheck, test','ไม่ผ่านแล้ว merge ไม่ได้'],flow:[[D,'เปิด MR'],[CI,'GitHub Actions ติดตั้ง dependencies'],[CI,'รัน lint → typecheck → test'],[SY,'ไม่ผ่าน: บล็อก merge'],[SY,'ผ่าน: กด Squash merge ได้']],tasks:['ESLint + Prettier','Vitest + test ตัวอย่าง','.github/workflows/ci.yml','บังคับ CI ผ่านก่อน merge','เทมเพลต MR']},
+{id:'FND-3',e:'FND',s:'S1',p:3,dep:['FND-1'],b:'feat/FND-3-db-schema-seed',t:'Migration และข้อมูลเดโม',story:'ในฐานะนักพัฒนา ฉันต้องการ migration และข้อมูลเดโม เพื่อทดสอบได้ทันที',ac:['db:migrate สร้างครบ 16 ตาราง','db:seed สร้าง 1 รุ่น นศ. 10 คน อาจารย์ 2 คน แอดมิน 1 คน'],flow:[[D,'เขียน server/db/schema.ts ด้วย Drizzle'],[D,'สร้าง migration ด้วย drizzle-kit'],[SY,'migrate สร้างตาราง'],[D,'เขียน seed.ts'],[SY,'seed ใส่ข้อมูลเดโม']],tasks:['schema 16 ตาราง','migration แรก','seed.ts','สคริปต์ db:migrate / db:seed']},
+{id:'AUTH-1',e:'AUTH',s:'S1',p:5,dep:['FND-3'],b:'feat/AUTH-1-login',t:'ล็อกอินด้วยอีเมลและรหัสผ่าน',story:'ในฐานะผู้ใช้ ฉันต้องการล็อกอินด้วยอีเมลและรหัสผ่าน เพื่อเข้าหน้าของ role ตัวเอง',ac:['รหัสผ่านเก็บแบบ argon2','ผิด 5 ครั้ง ล็อก 15 นาที','ล็อกอินแล้วไปหน้าตาม role'],flow:[[U,'กรอกอีเมลและรหัสผ่าน'],[SY,'Zod ตรวจรูปแบบ'],[SY,'หา user และเช็กว่าถูกล็อกอยู่หรือไม่'],[SY,'argon2 verify รหัสผ่าน'],[SY,'ผิด: นับครั้ง ครบ 5 ล็อก 15 นาที + audit'],[SY,'ถูก: สร้าง session cookie (httpOnly) + audit'],[SY,'พาไปหน้าตาม role']],tasks:['หน้า /login','POST /api/auth/login','ฟิลด์ failed_attempts, locked_until','logout','test ล็อกหลังผิด 5 ครั้ง']},
+{id:'AUTH-2',e:'AUTH',s:'S1',p:2,dep:['AUTH-1'],b:'feat/AUTH-2-first-password-change',t:'บังคับเปลี่ยนรหัสครั้งแรก',story:'ในฐานะผู้ใช้ใหม่ ฉันต้องเปลี่ยนรหัสผ่านครั้งแรก เพื่อไม่ใช้รหัสตั้งต้นต่อ',ac:['บัญชีใหม่ใช้งานไม่ได้จนเปลี่ยนรหัส','รหัสอย่างน้อย 8 ตัว และห้ามซ้ำรหัสเดิม'],flow:[[AD,'สร้างบัญชี (must_change_password = true)'],[U,'ล็อกอินครั้งแรก'],[SY,'middleware พาไปหน้าเปลี่ยนรหัส'],[U,'ตั้งรหัสใหม่'],[SY,'Zod ตรวจ แล้ว hash ใหม่ ปลด flag'],[U,'ใช้งานได้ตามปกติ']],tasks:['ฟิลด์ must_change_password','หน้า /change-password','API เปลี่ยนรหัส','middleware บังคับ']},
+{id:'AUTH-3',e:'AUTH',s:'S1',p:3,dep:['AUTH-1'],b:'feat/AUTH-3-role-guard',t:'ทุก API เช็กสิทธิ์ตาม role',story:'ในฐานะระบบ ทุก API ต้องเช็กสิทธิ์ตาม role เพื่อกันการเข้าถึงข้ามสิทธิ์',ac:['เรียก API ข้าม role ได้ 403','อาจารย์ขอบันทึกของนศ. ที่ไม่ได้ดูแลได้ 403'],flow:[[U,'ส่ง request เข้า API'],[SY,'อ่าน session ไม่มี: 401'],[SY,'requireRole() role ไม่ตรง: 403'],[SY,'canAccessStudent() ไม่ใช่เจ้าของหรือไม่ได้ดูแล: 403'],[SY,'ผ่านแล้วทำงานต่อ']],tasks:['util requireRole()','util canAccessStudent()','route middleware หน้าเว็บ','test ข้าม role ได้ 403']},
+
+{id:'LOG-1',e:'LOG',s:'S2',p:5,dep:['AUTH-3'],b:'feat/LOG-1-daily-log-form',t:'เขียนบันทึกวันนี้จากมือถือ',story:'ในฐานะนักศึกษา ฉันต้องการเขียนบันทึกวันนี้จากมือถือ เพื่อจดเสร็จในไม่ถึง 2 นาที',ac:['ช่อง ทำอะไร / เรียนรู้อะไร / ปัญหา / ชั่วโมง','Zod ตรวจทั้งหน้าเว็บและ server','วันละ 1 บันทึก (unique)'],flow:[[N,'เปิดหน้า "วันนี้"'],[SY,'ดึงบันทึกวันนี้ถ้ามี มาให้แก้ต่อ'],[N,'กรอกข้อมูลแล้วกดบันทึก'],[SY,'Zod ตรวจที่หน้าเว็บ'],[SY,'PUT /api/logs/[date] + requireRole(student) + Zod'],[SY,'upsert ตาม (student_id, work_date)'],[N,'เห็นข้อความ "บันทึกแล้ว"']],tasks:['shared/schemas/log.ts','API GET/PUT /api/logs/[date]','หน้า /student/today แบบ mobile-first','test วันซ้ำ และชั่วโมงเกิน 24']},
+{id:'LOG-2',e:'LOG',s:'S2',p:5,dep:['LOG-1'],b:'feat/LOG-2-tags-attachments',t:'แท็กสกิลและแนบไฟล์',story:'ในฐานะนักศึกษา ฉันต้องการติดแท็กสกิลและแนบไฟล์ เพื่อใช้สรุปงานตอนท้าย',ac:['เลือกแท็กเดิมหรือพิมพ์ใหม่ได้','รูปหรือ PDF ไม่เกิน 5 MB ตรวจชนิดไฟล์จริง','ดาวน์โหลดไฟล์ได้เฉพาะคนที่มีสิทธิ์'],flow:[[N,'พิมพ์ชื่อแท็ก'],[SY,'แนะนำแท็กที่มีอยู่'],[N,'เลือกหรือสร้างแท็กใหม่ แล้วแนบไฟล์'],[SY,'ตรวจขนาด และ magic bytes ของไฟล์'],[SY,'ตั้งชื่อไฟล์ใหม่ด้วย uuid เก็บใน uploads'],[SY,'บันทึก attachments ผูกกับบันทึก']],tasks:['API ค้นแท็ก','component TagInput','API อัปโหลดไฟล์','ตรวจชนิดไฟล์จริง','API ดาวน์โหลดที่เช็กสิทธิ์']},
+{id:'LOG-3',e:'LOG',s:'S2',p:3,dep:['LOG-1'],b:'feat/LOG-3-calendar-summary',t:'ปฏิทินวันที่ยังไม่เขียน',story:'ในฐานะนักศึกษา ฉันต้องการเห็นวันที่ยังไม่ได้เขียน เพื่อไม่ให้ขาด',ac:['วันทำงานที่ขาดขึ้นสีแดง','ชั่วโมงสะสมตรงกับผลรวมในฐานข้อมูล'],flow:[[N,'เปิดหน้าปฏิทิน'],[SY,'คำนวณวันทำงานจากวันเริ่มถึงวันนี้ (จันทร์–ศุกร์)'],[SY,'เทียบกับบันทึกที่มี'],[SY,'SUM ชั่วโมงด้วย SQL'],[N,'เห็นวันขาดและชั่วโมงสะสม']],tasks:['API /api/me/summary','ฟังก์ชันนับวันทำงาน','หน้าปฏิทิน','test นับวันขาด']},
+{id:'LOG-4',e:'LOG',s:'S2',p:2,dep:['LOG-1'],b:'feat/LOG-4-lock-old-entries',t:'ล็อกบันทึกเก่าเกิน 7 วัน',story:'ในฐานะอาจารย์ ฉันต้องการให้บันทึกเก่าแก้ไม่ได้ เพื่อเชื่อถือข้อมูลได้',ac:['เกิน 7 วันแก้ไม่ได้ทั้งหน้าเว็บและ API'],flow:[[N,'กดแก้บันทึกเก่า'],[SY,'isLocked(): เกิน 7 วัน หรือเล่มอนุมัติแล้ว?'],[SY,'ล็อก: ตอบ 403 "บันทึกถูกล็อก"'],[SY,'ไม่ล็อก: แก้ได้'],[N,'หน้าเว็บแสดงไอคอนล็อกแทนปุ่มแก้']],tasks:['ฟังก์ชัน isLocked()','บังคับใน API','UI ไอคอนล็อก','test']},
+
+{id:'ADV-1',e:'ADV',s:'S3',p:3,dep:['LOG-3'],b:'feat/ADV-1-advisor-dashboard',t:'หน้ารวมนักศึกษาที่ดูแล',story:'ในฐานะอาจารย์ ฉันต้องการหน้ารวมนักศึกษาที่ดูแล เพื่อรู้ว่าใครหายไป',ac:['แสดงวันที่ขาด ชั่วโมงสะสม บันทึกล่าสุด','เรียงคนที่ขาดมากสุดก่อน'],flow:[[A,'เข้าระบบ'],[SY,'ดึงนศ. ที่ advisor_id = ตัวเอง ใน query เดียว'],[SY,'คำนวณวันขาดและชั่วโมง'],[A,'เห็นรายชื่อเรียงตามวันขาด'],[A,'กดชื่อเพื่อดูบันทึกรายวัน']],tasks:['API /api/advisor/students (ไม่ N+1)','หน้า dashboard อาจารย์','หน้ารายละเอียดนักศึกษา']},
+{id:'ADV-2',e:'ADV',s:'S3',p:3,dep:['LOG-1'],b:'feat/ADV-2-log-comments',t:'คอมเมนต์ในบันทึก',story:'ในฐานะอาจารย์ ฉันต้องการคอมเมนต์ในบันทึก เพื่อแนะนำระหว่างฝึกงาน',ac:['นักศึกษาตอบได้','มีจุดแจ้งเตือนเมื่อมีคอมเมนต์ใหม่'],flow:[[A,'เขียนคอมเมนต์ใต้บันทึก'],[SY,'requireRole(advisor) + เช็กว่าดูแลคนนี้'],[SY,'บันทึก comments'],[N,'เห็นจุดแจ้งเตือนที่บันทึกนั้น'],[N,'ตอบกลับ'],[A,'เห็นจุดแจ้งเตือน']],tasks:['API comments','ฟิลด์ last_seen สำหรับแจ้งเตือน','component เธรดคอมเมนต์','badge แจ้งเตือน']},
+{id:'ADM-1',e:'ADM',s:'S3',p:5,dep:['AUTH-3'],b:'feat/ADM-1-csv-import',t:'นำเข้ารายชื่อจาก CSV',story:'ในฐานะแอดมิน ฉันต้องการนำเข้ารายชื่อจาก CSV เพื่อไม่ต้องกรอกทีละคน',ac:['ตรวจทุกแถวก่อนบันทึก','แถวผิดแสดงเลขแถวและเหตุผล','มีแถวผิดแล้วไม่บันทึกเลย'],flow:[[AD,'อัปโหลดไฟล์ CSV'],[SY,'parse แล้วให้ Zod ตรวจทุกแถว'],[SY,'มีแถวผิด: แสดงตารางเลขแถว + เหตุผล'],[AD,'ไม่มีแถวผิด: ดูตัวอย่างแล้วกดยืนยัน'],[SY,'บันทึกทั้งหมดใน transaction เดียว'],[SY,'สร้างบัญชีแบบต้องเปลี่ยนรหัส + audit']],tasks:['ไฟล์ CSV ตัวอย่าง','parser (papaparse)','API validate และ commit','หน้า import']},
+{id:'ADM-2',e:'ADM',s:'S3',p:3,dep:['ADM-1'],b:'feat/ADM-2-cohort-assign',t:'สร้างรุ่นและจับคู่อาจารย์',story:'ในฐานะแอดมิน ฉันต้องการสร้างรุ่นและจับคู่อาจารย์กับนักศึกษา เพื่อเริ่มใช้งานแต่ละปี',ac:['เปลี่ยนอาจารย์ได้','ทุกการเปลี่ยนบันทึกลง audit log'],flow:[[AD,'สร้างรุ่น ตั้งวันเริ่มและวันจบ'],[AD,'เลือกนักศึกษาหลายคน'],[AD,'เลือกอาจารย์แล้วบันทึก'],[SY,'บันทึก audit: จากอาจารย์ไหน ไปอาจารย์ไหน']],tasks:['CRUD cohorts','หน้าจับคู่แบบเลือกหลายคน','บันทึก audit']},
+{id:'ADM-3',e:'ADM',s:'S3',p:2,dep:['AUTH-1'],b:'feat/ADM-3-audit-log',t:'ดู audit log',story:'ในฐานะแอดมิน ฉันต้องการดู audit log เพื่อตรวจย้อนหลังได้',ac:['บันทึกล็อกอิน เปลี่ยนสิทธิ์ อนุมัติเล่ม','ไม่มี API แก้หรือลบ'],flow:[[SY,'ทุก action สำคัญเรียก writeAudit()'],[SY,'insert audit_logs (actor, action, target, ip)'],[AD,'เปิดหน้า audit log'],[AD,'กรองตามประเภทและช่วงวัน']],tasks:['util writeAudit()','หน้าแสดง + ตัวกรอง','แบ่งหน้า']},
+
+{id:'PRE-1',e:'PRE',s:'S4',p:8,dep:['LOG-2'],b:'feat/PRE-1-presentation-summary',t:'สร้างสรุปงานพรีเซ็น',story:'ในฐานะนักศึกษา ฉันต้องการกดสร้างสรุปงานพรีเซ็น เพื่อไม่ต้องรวบรวมเอง',ac:['timeline รายสัปดาห์','สกิลเรียงตามชั่วโมง','งานเด่นพร้อมรูป','ปัญหาและสิ่งที่เรียนรู้'],flow:[[N,'กด "สร้างสรุปงานพรีเซ็น"'],[SY,'ดึงบันทึกทั้งหมดของตัวเอง'],[SY,'จัดกลุ่มรายสัปดาห์'],[SY,'รวมชั่วโมงต่อแท็ก'],[SY,'ดึงบันทึกที่ติดดาวเป็นงานเด่น'],[N,'ปรับลำดับหรือซ่อนบางข้อ']],tasks:['ปุ่มติดดาวงานเด่น (is_highlight)','service buildSummary()','หน้าสรุป','test จัดกลุ่มสัปดาห์']},
+{id:'PRE-2',e:'PRE',s:'S4',p:3,dep:['PRE-1'],b:'feat/PRE-2-present-mode',t:'โหมดนำเสนอและพิมพ์ PDF',story:'ในฐานะนักศึกษา ฉันต้องการเปิดสรุปแบบเต็มจอและพิมพ์เป็น PDF เพื่อใช้พรีเซ็น',ac:['เต็มจอ เลื่อนทีละหัวข้อด้วยลูกศร','พิมพ์จากเบราว์เซอร์ได้ไม่ตกขอบ'],flow:[[N,'กด "โหมดนำเสนอ"'],[SY,'เปิดเต็มจอ เลื่อนด้วยปุ่มลูกศร'],[N,'กด "พิมพ์"'],[SY,'CSS print จัดหน้า A4 แนวนอน'],[N,'บันทึกเป็น PDF']],tasks:['layout แบบสไลด์','Fullscreen API','@media print','ทดสอบ Chrome และ Safari']},
+{id:'SLOT-1',e:'SLOT',s:'S4',p:3,dep:['ADM-2'],b:'feat/SLOT-1-book-slot',t:'จองรอบพรีเซ็น',story:'ในฐานะนักศึกษา ฉันต้องการจองรอบพรีเซ็น เพื่อไม่ต้องนัดผ่านแชท',ac:['1 รอบได้ 1 คน','กดจองพร้อมกันได้คนเดียว'],flow:[[A,'สร้างรอบ (วันและเวลา)'],[N,'เห็นรอบว่างของอาจารย์ตัวเอง'],[N,'กดจอง'],[SY,'UPDATE … WHERE student_id IS NULL'],[SY,'สำเร็จ: ยืนยัน / ไม่สำเร็จ: "มีคนจองแล้ว"']],tasks:['API slots','conditional update กันจองชน','หน้านักศึกษาและอาจารย์','test จองพร้อมกัน 2 คน']},
+{id:'SLOT-2',e:'SLOT',s:'S4',p:5,dep:['SLOT-1'],b:'feat/SLOT-2-scoring',t:'ให้คะแนนตามเกณฑ์ผ่านมือถือ',story:'ในฐานะอาจารย์ ฉันต้องการให้คะแนนตามเกณฑ์ผ่านมือถือ เพื่อไม่ต้องรวมคะแนนเอง',ac:['คะแนนไม่เกินค่าสูงสุดของเกณฑ์','รวมคะแนนอัตโนมัติ','แอดมิน export CSV ได้'],flow:[[AD,'ตั้งเกณฑ์และคะแนนเต็ม'],[A,'เปิดรอบพรีเซ็นบนมือถือ'],[A,'ใส่คะแนนทีละข้อ'],[SY,'Zod ตรวจ แล้วบันทึกอัตโนมัติ'],[SY,'รวมคะแนน'],[AD,'export CSV ทั้งรุ่น']],tasks:['CRUD rubric (แอดมิน)','หน้าให้คะแนนบนมือถือ','API scores','export CSV']},
+
+{id:'RPT-1',e:'RPT',s:'S5',p:8,dep:['PRE-1'],b:'feat/RPT-1-report-draft',t:'สร้างรูปเล่มฉบับร่าง',story:'ในฐานะนักศึกษา ฉันต้องการสร้างรูปเล่มฉบับร่างจากบันทึก เพื่อไม่ต้องพิมพ์ใหม่',ac:['ดึงข้อมูลบริษัท งานรายสัปดาห์ สกิล ภาคผนวก','มีช่องกรอกกิตติกรรมประกาศและบทสรุป'],flow:[[N,'กด "สร้างเล่ม"'],[SY,'ดึงข้อมูลนักศึกษา บริษัท อาจารย์'],[SY,'ใช้ buildSummary() จัดงานรายสัปดาห์และสกิล'],[SY,'ใส่รูปงานเด่นในภาคผนวก'],[N,'กรอกกิตติกรรมประกาศและบทสรุป'],[SY,'บันทึก reports (draft, version + 1)']],tasks:['service buildReport()','หน้าแก้ฉบับร่าง + preview','เก็บ version']},
+{id:'RPT-2',e:'RPT',s:'S5',p:5,dep:['RPT-1'],b:'feat/RPT-2-docx-pdf-export',t:'Export .docx และ PDF',story:'ในฐานะนักศึกษา ฉันต้องการ export เป็น .docx และ PDF เพื่อแก้ต่อหรือส่ง',ac:['เปิดใน Word แล้วแก้ต่อได้','ฟอนต์ไทยไม่เพี้ยน'],flow:[[N,'กด export'],[SY,'สร้าง .docx ด้วยไลบรารี docx ตามแม่แบบคณะ'],[SY,'ส่งต่อ LibreOffice แปลงเป็น PDF'],[N,'ดาวน์โหลดไฟล์']],tasks:['แม่แบบเล่ม','ติดตั้งฟอนต์ไทยใน container','endpoint export docx และ pdf','ทดสอบเปิดใน Word']},
+{id:'RPT-3',e:'RPT',s:'S5',p:3,dep:['RPT-2'],b:'feat/RPT-3-report-approval',t:'ส่งเล่มให้อาจารย์ตรวจและอนุมัติ',story:'ในฐานะอาจารย์ ฉันต้องการตรวจแล้วอนุมัติหรือส่งกลับแก้ เพื่อจบงานในระบบ',ac:['สถานะ draft → submitted → revise หรือ approved','อนุมัติแล้วแก้ไม่ได้'],flow:[[N,'กดส่งเล่ม (draft → submitted)'],[A,'เห็นเล่มในคิวตรวจ'],[A,'อ่านและคอมเมนต์'],[A,'ส่งกลับแก้ (revise) หรืออนุมัติ (approved)'],[SY,'บันทึก report_reviews + audit'],[SY,'approved: ล็อกเล่มและบันทึกทั้งหมด']],tasks:['state machine ห้ามข้ามสถานะ','หน้าคิวตรวจของอาจารย์','report_reviews','test เปลี่ยนสถานะผิดลำดับ']},
+
+{id:'MAP-1',e:'MAP',s:'S6',p:3,dep:['ADM-1'],b:'feat/MAP-1-company-map',t:'แผนที่บริษัทของนักศึกษา',story:'ในฐานะอาจารย์ ฉันต้องการดูแผนที่บริษัทของนักศึกษา เพื่อวางแผนไปนิเทศ',ac:['มีหมุดทุกบริษัท','กดหมุดเห็นรายชื่อนักศึกษา'],flow:[[AD,'ใส่พิกัดบริษัท'],[A,'เปิดหน้าแผนที่'],[SY,'ArcGIS โหลดแผนที่ด้วย API key'],[SY,'แสดงหมุดบริษัทของนักศึกษาที่ดูแล'],[A,'กดหมุดดูรายชื่อ']],tasks:['API key ใน .env','component แผนที่ (client-only)','API บริษัทของอาจารย์']},
+{id:'QA-1',e:'QA',s:'S6',p:0,dep:['RPT-3'],b:'fix/QA-1-user-feedback',t:'เก็บ feedback จากผู้ใช้จริงและแก้บั๊ก',story:'ในฐานะผู้พัฒนา ฉันต้องการ feedback จากเพื่อนที่ใช้จริง เพื่อแก้ก่อนพรีเซ็น',ac:['ได้ feedback อย่างน้อย 10 คน','บั๊กร้ายแรงปิดหมด'],flow:[[D,'ส่งแบบสอบถามสั้นให้เพื่อน'],[D,'เปิด Issue ตามบั๊กที่เจอ'],[D,'แก้ทีละ MR']],tasks:['แบบสอบถาม','สรุปผล','แก้บั๊ก']},
+{id:'QA-2',e:'QA',s:'S6',p:0,dep:['RPT-3'],b:'chore/QA-2-security-check',t:'ตรวจ security ตาม OWASP Top 10',story:'ในฐานะผู้พัฒนา ฉันต้องการตรวจ security ก่อนพรีเซ็น เพื่อตอบกรรมการได้',ac:['ช่องโหว่ระดับสูง 0 รายการ'],flow:[[D,'ไล่เช็กตามรายการ OWASP Top 10'],[D,'ลองเรียก API ข้ามสิทธิ์และอัปโหลดไฟล์ปลอม'],[D,'แก้และบันทึกผล']],tasks:['เช็กสิทธิ์ทุก API','เช็กอัปโหลดไฟล์','เช็ก dependency ด้วย npm audit','สรุปผลลงสไลด์']},
+{id:'QA-3',e:'QA',s:'S6',p:0,dep:['QA-1'],b:'',t:'เตรียมข้อมูลเดโม สไลด์ และซ้อม',story:'ในฐานะผู้พัฒนา ฉันต้องการเดโมที่ลื่นและสไลด์ที่ชัด เพื่อพรีเซ็นได้ดี',ac:['เดโมครบ 3 role ใน 10 นาที','ซ้อมอย่างน้อย 2 รอบ'],flow:[[D,'เตรียมบัญชีเดโมแต่ละ role'],[D,'ทำสไลด์: ปัญหา → ระบบ → ผลการใช้จริง'],[D,'ซ้อมจับเวลา']],tasks:['บัญชีเดโม','สไลด์','ซ้อม 2 รอบ']}];
+const byId=Object.fromEntries(ST.map(s=>[s.id,s]));
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const state={};
+ST.forEach(s=>state[s.id]={status:'todo',tasks:s.tasks.map(()=>false)});
+const KEY='logbook-board-v1';
+let db=null,openId=null,sprint=null;
+const pad=n=>String(n).padStart(2,'0');
+const now=new Date(),today=`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
+const curSprint=(SPRINTS.find(s=>today>=s.from&&today<=s.to)||(today<SPRINTS[0].from?SPRINTS[0]:SPRINTS[SPRINTS.length-1])).id;
+sprint=curSprint;
+const MONTHS=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const th=d=>`${+d.slice(8)} ${MONTHS[+d.slice(5,7)-1]}`;
+const depsDone=s=>(s.dep||[]).every(d=>state[d].status==='done');
+const whoCls=w=>w===SY||w===CI?'who sys':w===D?'who dev':'who';
+
+function nextStory(){
+  const order=ST.slice().sort((a,b)=>a.s.localeCompare(b.s));
+  return order.find(s=>state[s.id].status==='doing')||order.find(s=>state[s.id].status==='review')||order.find(s=>state[s.id].status==='todo'&&depsDone(s));
+}
+
+function renderTop(){
+  const total=ST.reduce((a,s)=>a+s.p,0),done=ST.filter(s=>state[s.id].status==='done').reduce((a,s)=>a+s.p,0);
+  const pct=total?Math.round(done/total*100):0;
+  document.getElementById('pct').textContent=pct+'%';
+  document.getElementById('pts').textContent=`เสร็จ ${done} จาก ${total} point · ${ST.filter(s=>state[s.id].status==='done').length}/${ST.length} งาน`;
+  document.getElementById('barfill').style.width=pct+'%';
+  const n=nextStory(),el=document.getElementById('next');
+  if(!n){el.innerHTML='<div><small>ทำต่อ</small><h2>เสร็จทุกงานแล้ว พร้อมพรีเซ็น</h2></div>';return}
+  const st=state[n.id].status,verb=st==='doing'?'ทำต่อจากที่ค้างไว้':st==='review'?'รีวิว MR แล้ว merge':'เริ่มงานถัดไป';
+  el.innerHTML=`<div><small>${verb} · ${n.s} · ${esc(EPICS[n.e])}</small><h2>${n.id} ${esc(n.t)}</h2>${n.b?`<div style="margin-top:6px;font-size:14px">branch <code>${esc(n.b)}</code></div>`:''}</div><button class="btn solid" data-open="${n.id}">เปิดงานนี้</button>`;
+}
+
+function card(s){
+  const st=state[s.id],nx=nextStory(),dn=st.tasks.filter(Boolean).length,wait=(s.dep||[]).filter(d=>state[d].status!=='done');
+  return `<button class="card${nx&&nx.id===s.id?' isnext':''}" data-open="${s.id}"><span class="id"><span>${s.id}</span><span>${esc(EPICS[s.e])}</span></span><span class="t" style="display:block">${esc(s.t)}</span><span class="m"><span>task ${dn}/${st.tasks.length}</span><span>${s.p} pt</span></span>${wait.length&&st.status==='todo'?`<span class="wait">รอ ${wait.join(', ')}</span>`:''}</button>`;
+}
+
+function renderBoard(){
+  document.getElementById('sprints').innerHTML=['ALL',...SPRINTS.map(s=>s.id)].map(id=>`<button class="chip${sprint===id?' on':''}" data-sprint="${id}" aria-pressed="${sprint===id}">${id==='ALL'?'ทั้งหมด':id+(id===curSprint?' · ตอนนี้':'')}</button>`).join('');
+  const sp=SPRINTS.find(s=>s.id===sprint);
+  document.getElementById('sdates').textContent=sp?`${sp.name} · ${th(sp.from)} – ${th(sp.to)}`:'ทุก Sprint';
+  const list=ST.filter(s=>sprint==='ALL'||s.s===sprint);
+  document.getElementById('cols').innerHTML=STATUS.map(([k,l])=>{const c=list.filter(s=>state[s.id].status===k);return `<div class="col"><h3><span>${l}</span><span>${c.length}</span></h3>${c.map(card).join('')}</div>`}).join('');
+}
+
+function renderBacklog(){
+  document.getElementById('v-backlog').innerHTML=SPRINTS.map(sp=>{
+    const list=ST.filter(s=>s.s===sp.id),pts=list.reduce((a,s)=>a+s.p,0);
+    return `<h2 class="sp">${sp.id} ${esc(sp.name)}<span>${th(sp.from)} – ${th(sp.to)} · ${pts} point</span></h2><table class="stack"><thead><tr><th style="width:12%">ID</th><th>งาน</th><th style="width:18%">Epic</th><th style="width:8%">Point</th><th style="width:14%">สถานะ</th><th style="width:16%">รอ</th></tr></thead><tbody>${list.map(s=>{const st=state[s.id].status;return `<tr><td>${s.id}</td><td><button class="link" data-open="${s.id}">${esc(s.t)}</button></td><td>${esc(EPICS[s.e])}</td><td>${s.p}</td><td><span class="st${st==='done'?' done':''}">${STATUS.find(x=>x[0]===st)[1]}</span></td><td>${(s.dep||[]).filter(d=>state[d].status!=='done').join(', ')}</td></tr>`}).join('')}</tbody></table>`;
+  }).join('')+'<div style="height:48px"></div>';
+}
+
+function renderWorkflow(){
+  document.getElementById('v-workflow').innerHTML=`<p style="color:var(--mute);margin:24px 0 0">ขั้นตอนการทำงานของทุกฟังก์ชัน: <span class="who">คน</span>ผู้ใช้ทำ <span class="who sys">ระบบ</span>ระบบทำ <span class="who dev">Dev</span>นักพัฒนาทำ</p>`+Object.keys(EPICS).map(e=>{
+    const list=ST.filter(s=>s.e===e);
+    return `<h2 class="ep">${esc(EPICS[e])}</h2>${list.map(s=>`<div class="flow"><h3><button class="link" data-open="${s.id}">${s.id} ${esc(s.t)}</button></h3><ol class="steps">${s.flow.map(([w,t],i)=>`<li><b>ขั้นที่ ${i+1}</b><span class="${whoCls(w)}">${esc(w)}</span>${esc(t)}</li>`).join('')}</ol></div>`).join('')}`;
+  }).join('')+'<div style="height:48px"></div>';
+}
+
+function commitMsg(s){
+  const type=s.b.split('/')[0]||'feat',scope=s.e.toLowerCase();
+  return `${type}(${scope}): ${s.b.split('/')[1]?.replace(/^[A-Z]+-\d+-/,'').replace(/-/g,' ')||'update'} (${s.id})`;
+}
+
+function renderDrawer(){
+  const root=document.getElementById('drawerRoot');
+  if(!openId){root.innerHTML='';document.body.style.overflow='';return}
+  const s=byId[openId],st=state[s.id],sp=SPRINTS.find(x=>x.id===s.s);
+  root.innerHTML=`<div class="shade" data-close></div><aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="dt"><button class="x" data-close aria-label="ปิด">×</button>
+  <div class="meta">${s.id} · ${esc(EPICS[s.e])} · ${s.s} ${esc(sp.name)} · ${s.p} point</div>
+  <h2 id="dt">${esc(s.t)}</h2>
+  <div class="seg" role="group" aria-label="สถานะ">${STATUS.map(([k,l])=>`<button data-status="${k}" class="${st.status===k?'on':''}" aria-pressed="${st.status===k}">${l}</button>`).join('')}</div>
+  ${(s.dep||[]).length?`<h4>ต้องเสร็จก่อน</h4><div>${s.dep.map(d=>`<button class="chip dep" data-open="${d}">${d} · ${state[d].status==='done'?'เสร็จแล้ว':'ยังไม่เสร็จ'}</button>`).join('')}</div>`:''}
+  <h4>User story</h4><p style="margin:0">${esc(s.story)}</p>
+  <h4>เงื่อนไขยอมรับ</h4><ul>${s.ac.map(a=>`<li>${esc(a)}</li>`).join('')}</ul>
+  <h4>Workflow</h4><ol class="vflow">${s.flow.map(([w,t])=>`<li><span><span class="${whoCls(w)}">${esc(w)}</span>${esc(t)}</span></li>`).join('')}</ol>
+  <h4>Task ย่อย</h4><div id="tasks">${s.tasks.map((t,i)=>`<label class="task"><input type="checkbox" data-task="${i}" ${st.tasks[i]?'checked':''}><span>${esc(t)}</span></label>`).join('')}</div>
+  ${s.b?`<h4>Git</h4><div class="git"><div><span>branch <code>${esc(s.b)}</code></span><button class="copy" data-copy="git switch -c ${esc(s.b)}">คัดลอกคำสั่ง</button></div><div style="margin-top:8px"><span>commit <code>${esc(commitMsg(s))}</code></span></div></div>`:''}
+  </aside>`;
+  document.body.style.overflow='hidden';
+  root.querySelector('.x').focus();
+}
+
+function renderAll(){renderTop();renderBoard();renderBacklog();renderWorkflow()}
+
+function show(){
+  const v=['board','backlog','workflow'].includes(location.hash.slice(1))?location.hash.slice(1):'board';
+  ['board','backlog','workflow'].forEach(k=>document.getElementById('v-'+k).hidden=k!==v);
+  document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
+}
+
+const writing={},dirty={};
+async function save(id){
+  try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}
+  if(!db)return;
+  if(writing[id]){dirty[id]=true;return}
+  writing[id]=true;
+  try{await db.doc('stories/'+id).set({status:state[id].status,tasks:state[id].tasks})}catch(e){document.getElementById('sync').textContent='บันทึกขึ้นออนไลน์ไม่สำเร็จ เก็บไว้ในเบราว์เซอร์นี้แทน'}
+  writing[id]=false;
+  if(dirty[id]){dirty[id]=false;save(id)}
+}
+
+const valid=v=>v&&STATUS.some(x=>x[0]===v.status)&&Array.isArray(v.tasks);
+function apply(id,v){
+  if(!byId[id]||!valid(v))return;
+  state[id]={status:v.status,tasks:byId[id].tasks.map((_,i)=>!!v.tasks[i])};
+}
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-open],[data-close],[data-sprint],[data-status],[data-copy]');
+  if(!t)return;
+  if(t.dataset.open){openId=t.dataset.open;renderDrawer();return}
+  if('close' in t.dataset){openId=null;renderDrawer();return}
+  if(t.dataset.sprint){sprint=t.dataset.sprint;renderBoard();return}
+  if(t.dataset.status&&openId){state[openId].status=t.dataset.status;save(openId);renderAll();renderDrawer();return}
+  if(t.dataset.copy){navigator.clipboard.writeText(t.dataset.copy).then(()=>{t.textContent='คัดลอกแล้ว'},()=>{t.textContent='คัดลอกไม่ได้'})}
+});
+document.addEventListener('change',e=>{
+  const c=e.target.closest('[data-task]');
+  if(!c||!openId)return;
+  state[openId].tasks[+c.dataset.task]=c.checked;
+  const s=state[openId];
+  if(c.checked&&s.status==='todo'){s.status='doing';document.querySelectorAll('.seg button').forEach(b=>{b.classList.toggle('on',b.dataset.status==='doing');b.setAttribute('aria-pressed',b.dataset.status==='doing')})}
+  save(openId);renderAll();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&openId){openId=null;renderDrawer()}});
+window.addEventListener('hashchange',show);
+
+try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');if(saved)Object.keys(saved).forEach(id=>apply(id,saved[id]))}catch(e){}
+show();renderAll();
+const sync=document.getElementById('sync');
+sync.textContent='กำลังเชื่อมต่อเพื่อบันทึกสถานะออนไลน์…';
+const timer=setTimeout(()=>{if(!db)sync.textContent='ยังเชื่อมต่อไม่ได้ สถานะจะเก็บไว้ในเบราว์เซอร์นี้ก่อน'},10000);
+(async()=>{
+  try{db=window.claude&&await window.claude.use('db')}catch(e){db=null}
+  if(!db){clearTimeout(timer);sync.textContent='สถานะเก็บไว้ในเบราว์เซอร์นี้เท่านั้น';return}
+  db.collection('stories').onSnapshot(snap=>{
+    clearTimeout(timer);
+    snap.docs.forEach(d=>apply(d.id,d.data()));
+    sync.textContent='สถานะบันทึกออนไลน์ เปิดจากเครื่องไหนก็เห็นตรงกัน';
+    renderAll();
+    if(openId){const s=state[openId];document.querySelectorAll('#tasks [data-task]').forEach(c=>{c.checked=!!s.tasks[+c.dataset.task]});document.querySelectorAll('.seg button').forEach(b=>{b.classList.toggle('on',b.dataset.status===s.status)})}
+  },()=>{clearTimeout(timer);sync.textContent='โหลดสถานะออนไลน์ไม่ได้ ใช้ข้อมูลในเบราว์เซอร์นี้แทน'});
+})();
+}
+</script>
+</body>
+</html>
