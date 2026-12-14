@@ -6,7 +6,8 @@ import { sql } from 'drizzle-orm'
 import { createDb } from './index'
 import { cohorts, companies, logEntries, logEntryTags, students, tags, users } from './schema'
 
-if (!process.env.DATABASE_URL && existsSync('.env')) {
+// ค่าที่ตั้งใน environment อยู่แล้วจะไม่ถูกทับ
+if (existsSync('.env')) {
   process.loadEnvFile('.env')
 }
 
@@ -20,6 +21,11 @@ function requireEnv(name: string): string {
 
 if (process.env.NODE_ENV === 'production') {
   throw new Error('db:seed ลบข้อมูลทั้งหมด ห้ามรันเมื่อ NODE_ENV=production')
+}
+
+// ต้องยืนยันตั้งใจรันเอง กันเผลอรันกับฐานข้อมูลที่ไม่ใช่ของเครื่องตัวเอง
+if (process.env.ALLOW_SEED !== '1') {
+  throw new Error('db:seed ลบข้อมูลทั้งหมด ต้องตั้ง ALLOW_SEED=1 ก่อนรัน (ดู .env.example)')
 }
 
 const databaseUrl = requireEnv('DATABASE_URL')
@@ -143,6 +149,10 @@ const LOGS: [number, string, number, string, string | null, string | null, strin
 ]
 
 async function main() {
+  const target = new URL(databaseUrl)
+  console.log(
+    `กำลังล้างและใส่ข้อมูลเดโมใน ${target.hostname}:${target.port || '5432'}${target.pathname}`
+  )
   const { db, client } = createDb(databaseUrl, { max: 1, onnotice: () => {} })
   const hashPassword = () => hash(seedPassword)
 

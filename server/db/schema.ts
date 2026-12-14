@@ -19,6 +19,10 @@ import {
   varchar
 } from 'drizzle-orm/pg-core'
 
+// นโยบาย foreign key: ข้อมูลที่เป็นประวัติ (บันทึก คอมเมนต์ คะแนน เล่ม audit) ใช้ restrict
+// เพื่อไม่ให้การลบผู้ใช้หรือนักศึกษาลบประวัติตามไปเงียบๆ ให้ปิดใช้งานผู้ใช้ (is_active) แทน
+// cascade ใช้เฉพาะแถวลูกล้วนๆ: sessions, log_entry_tags, attachments
+
 // ---------- enum ----------
 
 export const userRole = pgEnum('user_role', ['student', 'advisor', 'admin'])
@@ -115,7 +119,7 @@ export const students = pgTable(
     userId: uuid('user_id')
       .notNull()
       .unique()
-      .references(() => users.id, { onDelete: 'cascade' }),
+      .references(() => users.id, { onDelete: 'restrict' }),
     studentCode: varchar('student_code', { length: 20 }).notNull().unique(),
     cohortId: uuid('cohort_id')
       .notNull()
@@ -141,7 +145,7 @@ export const logEntries = pgTable(
     id: id(),
     studentId: uuid('student_id')
       .notNull()
-      .references(() => students.id, { onDelete: 'cascade' }),
+      .references(() => students.id, { onDelete: 'restrict' }),
     workDate: date('work_date').notNull(),
     hours: numeric('hours', { precision: 4, scale: 2, mode: 'number' }).notNull(),
     did: text('did').notNull(),
@@ -208,7 +212,7 @@ export const comments = pgTable(
     id: id(),
     logEntryId: uuid('log_entry_id')
       .notNull()
-      .references(() => logEntries.id, { onDelete: 'cascade' }),
+      .references(() => logEntries.id, { onDelete: 'restrict' }),
     authorId: uuid('author_id')
       .notNull()
       .references(() => users.id, { onDelete: 'restrict' }),
@@ -229,7 +233,7 @@ export const presentationSlots = pgTable(
     id: id(),
     cohortId: uuid('cohort_id')
       .notNull()
-      .references(() => cohorts.id, { onDelete: 'cascade' }),
+      .references(() => cohorts.id, { onDelete: 'restrict' }),
     advisorId: uuid('advisor_id')
       .notNull()
       .references(() => users.id, { onDelete: 'restrict' }),
@@ -237,7 +241,7 @@ export const presentationSlots = pgTable(
     // null = ยังว่าง, นักศึกษา 1 คนจองได้ 1 รอบ (NULL หลายแถวไม่ชนกันใน unique)
     studentId: uuid('student_id')
       .unique()
-      .references(() => students.id, { onDelete: 'set null' }),
+      .references(() => students.id, { onDelete: 'restrict' }),
     ...timestamps()
   },
   (t) => [
@@ -252,7 +256,7 @@ export const rubricItems = pgTable(
     id: id(),
     cohortId: uuid('cohort_id')
       .notNull()
-      .references(() => cohorts.id, { onDelete: 'cascade' }),
+      .references(() => cohorts.id, { onDelete: 'restrict' }),
     name: varchar('name', { length: 200 }).notNull(),
     maxScore: integer('max_score').notNull(),
     ...timestamps()
@@ -269,7 +273,7 @@ export const scores = pgTable(
     id: id(),
     slotId: uuid('slot_id')
       .notNull()
-      .references(() => presentationSlots.id, { onDelete: 'cascade' }),
+      .references(() => presentationSlots.id, { onDelete: 'restrict' }),
     rubricItemId: uuid('rubric_item_id')
       .notNull()
       .references(() => rubricItems.id, { onDelete: 'restrict' }),
@@ -292,7 +296,7 @@ export const reports = pgTable(
     id: id(),
     studentId: uuid('student_id')
       .notNull()
-      .references(() => students.id, { onDelete: 'cascade' }),
+      .references(() => students.id, { onDelete: 'restrict' }),
     status: reportStatus('status').notNull().default('draft'),
     acknowledgement: text('acknowledgement'),
     conclusion: text('conclusion'),
@@ -311,7 +315,7 @@ export const reportReviews = pgTable(
     id: id(),
     reportId: uuid('report_id')
       .notNull()
-      .references(() => reports.id, { onDelete: 'cascade' }),
+      .references(() => reports.id, { onDelete: 'restrict' }),
     reviewerId: uuid('reviewer_id')
       .notNull()
       .references(() => users.id, { onDelete: 'restrict' }),

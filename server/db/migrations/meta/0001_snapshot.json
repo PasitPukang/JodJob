@@ -1,6 +1,6 @@
 {
-  "id": "e37e1fd2-5013-4d26-859c-330a59955cd7",
-  "prevId": "916606fe-e253-4e97-b242-2fb4d29b5443",
+  "id": "7740397e-f965-443a-af05-828b8ddd8bc7",
+  "prevId": "d84fa97a-ceb4-46ca-82e1-6f7d666eb030",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -357,7 +357,7 @@
           "tableTo": "log_entries",
           "columnsTo": ["id"],
           "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "restrict"
         },
         "comments_author_id_users_id_fk": {
           "name": "comments_author_id_users_id_fk",
@@ -526,7 +526,7 @@
           "tableTo": "students",
           "columnsTo": ["id"],
           "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "restrict"
         }
       },
       "compositePrimaryKeys": {},
@@ -708,7 +708,7 @@
           "tableTo": "cohorts",
           "columnsTo": ["id"],
           "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "restrict"
         },
         "presentation_slots_advisor_id_users_id_fk": {
           "name": "presentation_slots_advisor_id_users_id_fk",
@@ -726,7 +726,7 @@
           "tableTo": "students",
           "columnsTo": ["id"],
           "onUpdate": "no action",
-          "onDelete": "set null"
+          "onDelete": "restrict"
         }
       },
       "compositePrimaryKeys": {},
@@ -822,7 +822,7 @@
           "tableTo": "reports",
           "columnsTo": ["id"],
           "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "restrict"
         },
         "report_reviews_reviewer_id_users_id_fk": {
           "name": "report_reviews_reviewer_id_users_id_fk",
@@ -908,7 +908,7 @@
           "tableTo": "students",
           "columnsTo": ["id"],
           "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "restrict"
         }
       },
       "compositePrimaryKeys": {},
@@ -997,7 +997,7 @@
           "tableTo": "cohorts",
           "columnsTo": ["id"],
           "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "restrict"
         }
       },
       "compositePrimaryKeys": {},
@@ -1070,7 +1070,7 @@
           "tableTo": "presentation_slots",
           "columnsTo": ["id"],
           "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "restrict"
         },
         "scores_rubric_item_id_rubric_items_id_fk": {
           "name": "scores_rubric_item_id_rubric_items_id_fk",
@@ -1309,7 +1309,7 @@
           "tableTo": "users",
           "columnsTo": ["id"],
           "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "restrict"
         },
         "students_cohort_id_cohorts_id_fk": {
           "name": "students_cohort_id_cohorts_id_fk",
