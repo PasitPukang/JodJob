@@ -1,7 +1,7 @@
 ---
 name: User Story
 about: สตอรี่ 1 ชิ้นของบอร์ดงาน
-title: "[ID] ชื่อสตอรี่"
+title: '[ID] ชื่อสตอรี่'
 labels: story
 ---
 

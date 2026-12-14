@@ -100,321 +100,193 @@
     {
       "id": "S0-1",
       "title": "[S0-1] ขอแบบฟอร์มเล่มรายงานของคณะ",
-      "labels": [
-        "story",
-        "epic:PLAN",
-        "sprint:S0"
-      ],
+      "labels": ["story", "epic:PLAN", "sprint:S0"],
       "body": "**ID:** S0-1 · **Epic:** งานเตรียม · **Sprint:** S0 · **Point:** 0\n\n## User story\n\nในฐานะผู้พัฒนา ฉันต้องการแบบฟอร์มเล่มจริงของคณะ เพื่อออกแบบรูปเล่มให้ตรง\n\n## เงื่อนไขยอมรับ\n\n- [ ] ได้ไฟล์ตัวอย่างเล่มหรือแบบฟอร์มอย่างน้อย 1 ฉบับ\n\n## Workflow\n\n1. **Dev** ทักอาจารย์หรือรุ่นพี่ขอตัวอย่างเล่ม\n2. **Dev** สรุปหัวข้อ ฟอนต์ ระยะขอบ ลงเอกสารแผน\n\n## Task ย่อย\n\n- [ ] ขอไฟล์ตัวอย่าง\n- [ ] จดหัวข้อและรูปแบบหน้า\n\n## ต้องเสร็จก่อน\n\n- ไม่มี\n\n"
     },
     {
       "id": "S0-2",
       "title": "[S0-2] ถามเกณฑ์ให้คะแนนพรีเซ็น",
-      "labels": [
-        "story",
-        "epic:PLAN",
-        "sprint:S0"
-      ],
+      "labels": ["story", "epic:PLAN", "sprint:S0"],
       "body": "**ID:** S0-2 · **Epic:** งานเตรียม · **Sprint:** S0 · **Point:** 0\n\n## User story\n\nในฐานะผู้พัฒนา ฉันต้องการรู้เกณฑ์ให้คะแนนจริง เพื่อทำหน้าให้คะแนนให้ตรง\n\n## เงื่อนไขยอมรับ\n\n- [ ] ได้รายการเกณฑ์และคะแนนเต็มแต่ละข้อ\n\n## Workflow\n\n1. **Dev** ถามอาจารย์ว่าให้คะแนนพรีเซ็นฝึกงานด้วยเกณฑ์อะไร\n2. **Dev** บันทึกเป็นข้อมูล seed ของ rubric_items\n\n## Task ย่อย\n\n- [ ] ถามอาจารย์\n- [ ] เขียนลง seed\n\n## ต้องเสร็จก่อน\n\n- ไม่มี\n\n"
     },
     {
       "id": "S0-3",
       "title": "[S0-3] หาเพื่อนทดลองใช้ 10 คน",
-      "labels": [
-        "story",
-        "epic:PLAN",
-        "sprint:S0"
-      ],
+      "labels": ["story", "epic:PLAN", "sprint:S0"],
       "body": "**ID:** S0-3 · **Epic:** งานเตรียม · **Sprint:** S0 · **Point:** 0\n\n## User story\n\nในฐานะผู้พัฒนา ฉันต้องการผู้ใช้จริง เพื่อมีผลการใช้งานไปโชว์กรรมการ\n\n## เงื่อนไขยอมรับ\n\n- [ ] มีรายชื่อเพื่อนที่ตกลงใช้ตั้งแต่ 19 ม.ค. อย่างน้อย 10 คน\n\n## Workflow\n\n1. **Dev** อธิบายระบบสั้นๆ ในกลุ่มเพื่อนรุ่นเดียวกัน\n2. **Dev** เก็บรายชื่อและบริษัทที่ฝึกงาน\n\n## Task ย่อย\n\n- [ ] ประกาศในกลุ่ม\n- [ ] เก็บรายชื่อ\n\n## ต้องเสร็จก่อน\n\n- ไม่มี\n\n"
     },
     {
       "id": "S0-4",
       "title": "[S0-4] สร้าง repo และเปิด Issue ทุกสตอรี่",
-      "labels": [
-        "story",
-        "epic:PLAN",
-        "sprint:S0"
-      ],
+      "labels": ["story", "epic:PLAN", "sprint:S0"],
       "body": "**ID:** S0-4 · **Epic:** งานเตรียม · **Sprint:** S0 · **Point:** 0\n\n## User story\n\nในฐานะผู้พัฒนา ฉันต้องการ Issue ครบทุกสตอรี่ เพื่อติดตามงานแบบบริษัท\n\n## เงื่อนไขยอมรับ\n\n- [ ] repo ป้องกัน main แล้ว\n- [ ] มี Issue ครบตามบอร์ดนี้\n\n## Workflow\n\n1. **Dev** สร้าง repo บน GitHub\n2. **Dev** ตั้ง branch protection ให้ main\n3. **Dev** เปิด Issue และ label ตาม Epic\n\n## Task ย่อย\n\n- [ ] สร้าง repo\n- [ ] ตั้ง branch protection\n- [ ] เปิด Issue ครบ\n\n## ต้องเสร็จก่อน\n\n- ไม่มี\n\n"
     },
     {
       "id": "S0-5",
       "title": "[S0-5] ร่างหน้าจอหลัก 3 role",
-      "labels": [
-        "story",
-        "epic:PLAN",
-        "sprint:S0"
-      ],
+      "labels": ["story", "epic:PLAN", "sprint:S0"],
       "body": "**ID:** S0-5 · **Epic:** งานเตรียม · **Sprint:** S0 · **Point:** 0\n\n## User story\n\nในฐานะผู้พัฒนา ฉันต้องการภาพร่างหน้าจอ เพื่อให้สตอรี่ที่มีหน้าจอผ่าน Definition of Ready\n\n## เงื่อนไขยอมรับ\n\n- [ ] มีภาพร่างหน้านักศึกษา อาจารย์ และแอดมิน\n\n## Workflow\n\n1. **Dev** ร่างหน้าบันทึกวันนี้ (มือถือ)\n2. **Dev** ร่างหน้ารวมของอาจารย์\n3. **Dev** ร่างหน้าแอดมิน\n\n## Task ย่อย\n\n- [ ] หน้านักศึกษา\n- [ ] หน้าอาจารย์\n- [ ] หน้าแอดมิน\n\n## ต้องเสร็จก่อน\n\n- ไม่มี\n\n"
     },
     {
       "id": "S0-6",
       "title": "[S0-6] ทดลอง export .docx ภาษาไทย",
-      "labels": [
-        "story",
-        "epic:PLAN",
-        "sprint:S0"
-      ],
+      "labels": ["story", "epic:PLAN", "sprint:S0"],
       "body": "**ID:** S0-6 · **Epic:** งานเตรียม · **Sprint:** S0 · **Point:** 0\n\n## User story\n\nในฐานะผู้พัฒนา ฉันต้องการรู้ก่อนว่าเล่ม .docx ภาษาไทยทำได้ เพื่อลดความเสี่ยงช่วงท้าย\n\n## เงื่อนไขยอมรับ\n\n- [ ] ได้ไฟล์ .docx 1 หน้าที่ภาษาไทยไม่เพี้ยนทั้งใน Word และ PDF\n\n## Workflow\n\n1. **Dev** เขียนสคริปต์สั้นด้วยไลบรารี docx\n2. **Dev** เปิดใน Word เช็กสระและวรรณยุกต์\n3. **Dev** แปลงเป็น PDF ด้วย LibreOffice แล้วเช็กอีกรอบ\n\n## Task ย่อย\n\n- [ ] สคริปต์สร้าง docx\n- [ ] เช็กใน Word\n- [ ] แปลง PDF\n\n## ต้องเสร็จก่อน\n\n- ไม่มี\n\n"
     },
     {
       "id": "FND-1",
       "title": "[FND-1] รันทั้งระบบด้วยคำสั่งเดียว",
-      "labels": [
-        "story",
-        "epic:FND",
-        "sprint:S1"
-      ],
+      "labels": ["story", "epic:FND", "sprint:S1"],
       "body": "**ID:** FND-1 · **Epic:** ตั้งโปรเจกต์ · **Sprint:** S1 · **Point:** 3\n\n## User story\n\nในฐานะนักพัฒนา ฉันต้องการรันทั้งระบบด้วยคำสั่งเดียว เพื่อเริ่มงานได้ทุกเครื่อง\n\n## เงื่อนไขยอมรับ\n\n- [ ] docker compose up แล้วเปิด localhost:3000 ได้\n- [ ] มี .env.example และวิธีรันใน README\n\n## Workflow\n\n1. **Dev** สร้างโปรเจกต์ Nuxt 4 + TypeScript strict\n2. **Dev** ติดตั้ง Nuxt UI, Tailwind, Zod\n3. **Dev** เขียน docker-compose.yml: app + PostgreSQL/PostGIS\n4. **Dev** ใส่ค่าตั้งใน .env.example\n5. **ระบบ** docker compose up แล้วหน้าเว็บขึ้น\n\n## Task ย่อย\n\n- [ ] สร้างโปรเจกต์ Nuxt 4\n- [ ] ติดตั้ง Nuxt UI + Tailwind + Zod\n- [ ] docker-compose.yml\n- [ ] .env.example + README\n\n## ต้องเสร็จก่อน\n\n- S0-4\n\n**Branch:** `chore/FND-1-project-setup`\n"
     },
     {
       "id": "FND-2",
       "title": "[FND-2] CI ตรวจทุก MR",
-      "labels": [
-        "story",
-        "epic:FND",
-        "sprint:S1"
-      ],
+      "labels": ["story", "epic:FND", "sprint:S1"],
       "body": "**ID:** FND-2 · **Epic:** ตั้งโปรเจกต์ · **Sprint:** S1 · **Point:** 2\n\n## User story\n\nในฐานะนักพัฒนา ฉันต้องการให้ CI ตรวจทุก MR เพื่อไม่ให้โค้ดพังเข้า main\n\n## เงื่อนไขยอมรับ\n\n- [ ] ทุก MR รัน lint, typecheck, test\n- [ ] ไม่ผ่านแล้ว merge ไม่ได้\n\n## Workflow\n\n1. **Dev** เปิด MR\n2. **CI** GitHub Actions ติดตั้ง dependencies\n3. **CI** รัน lint → typecheck → test\n4. **ระบบ** ไม่ผ่าน: บล็อก merge\n5. **ระบบ** ผ่าน: กด Squash merge ได้\n\n## Task ย่อย\n\n- [ ] ESLint + Prettier\n- [ ] Vitest + test ตัวอย่าง\n- [ ] .github/workflows/ci.yml\n- [ ] บังคับ CI ผ่านก่อน merge\n- [ ] เทมเพลต MR\n\n## ต้องเสร็จก่อน\n\n- FND-1\n\n**Branch:** `chore/FND-2-ci-pipeline`\n"
     },
     {
       "id": "FND-3",
       "title": "[FND-3] Migration และข้อมูลเดโม",
-      "labels": [
-        "story",
-        "epic:FND",
-        "sprint:S1"
-      ],
+      "labels": ["story", "epic:FND", "sprint:S1"],
       "body": "**ID:** FND-3 · **Epic:** ตั้งโปรเจกต์ · **Sprint:** S1 · **Point:** 3\n\n## User story\n\nในฐานะนักพัฒนา ฉันต้องการ migration และข้อมูลเดโม เพื่อทดสอบได้ทันที\n\n## เงื่อนไขยอมรับ\n\n- [ ] db:migrate สร้างครบ 16 ตาราง\n- [ ] db:seed สร้าง 1 รุ่น นศ. 10 คน อาจารย์ 2 คน แอดมิน 1 คน\n\n## Workflow\n\n1. **Dev** เขียน server/db/schema.ts ด้วย Drizzle\n2. **Dev** สร้าง migration ด้วย drizzle-kit\n3. **ระบบ** migrate สร้างตาราง\n4. **Dev** เขียน seed.ts\n5. **ระบบ** seed ใส่ข้อมูลเดโม\n\n## Task ย่อย\n\n- [ ] schema 16 ตาราง\n- [ ] migration แรก\n- [ ] seed.ts\n- [ ] สคริปต์ db:migrate / db:seed\n\n## ต้องเสร็จก่อน\n\n- FND-1\n\n**Branch:** `feat/FND-3-db-schema-seed`\n"
     },
     {
       "id": "AUTH-1",
       "title": "[AUTH-1] ล็อกอินด้วยอีเมลและรหัสผ่าน",
-      "labels": [
-        "story",
-        "epic:AUTH",
-        "sprint:S1"
-      ],
+      "labels": ["story", "epic:AUTH", "sprint:S1"],
       "body": "**ID:** AUTH-1 · **Epic:** ล็อกอินและสิทธิ์ · **Sprint:** S1 · **Point:** 5\n\n## User story\n\nในฐานะผู้ใช้ ฉันต้องการล็อกอินด้วยอีเมลและรหัสผ่าน เพื่อเข้าหน้าของ role ตัวเอง\n\n## เงื่อนไขยอมรับ\n\n- [ ] รหัสผ่านเก็บแบบ argon2\n- [ ] ผิด 5 ครั้ง ล็อก 15 นาที\n- [ ] ล็อกอินแล้วไปหน้าตาม role\n\n## Workflow\n\n1. **ผู้ใช้** กรอกอีเมลและรหัสผ่าน\n2. **ระบบ** Zod ตรวจรูปแบบ\n3. **ระบบ** หา user และเช็กว่าถูกล็อกอยู่หรือไม่\n4. **ระบบ** argon2 verify รหัสผ่าน\n5. **ระบบ** ผิด: นับครั้ง ครบ 5 ล็อก 15 นาที + audit\n6. **ระบบ** ถูก: สร้าง session cookie (httpOnly) + audit\n7. **ระบบ** พาไปหน้าตาม role\n\n## Task ย่อย\n\n- [ ] หน้า /login\n- [ ] POST /api/auth/login\n- [ ] ฟิลด์ failed_attempts, locked_until\n- [ ] logout\n- [ ] test ล็อกหลังผิด 5 ครั้ง\n\n## ต้องเสร็จก่อน\n\n- FND-3\n\n**Branch:** `feat/AUTH-1-login`\n"
     },
     {
       "id": "AUTH-2",
       "title": "[AUTH-2] บังคับเปลี่ยนรหัสครั้งแรก",
-      "labels": [
-        "story",
-        "epic:AUTH",
-        "sprint:S1"
-      ],
+      "labels": ["story", "epic:AUTH", "sprint:S1"],
       "body": "**ID:** AUTH-2 · **Epic:** ล็อกอินและสิทธิ์ · **Sprint:** S1 · **Point:** 2\n\n## User story\n\nในฐานะผู้ใช้ใหม่ ฉันต้องเปลี่ยนรหัสผ่านครั้งแรก เพื่อไม่ใช้รหัสตั้งต้นต่อ\n\n## เงื่อนไขยอมรับ\n\n- [ ] บัญชีใหม่ใช้งานไม่ได้จนเปลี่ยนรหัส\n- [ ] รหัสอย่างน้อย 8 ตัว และห้ามซ้ำรหัสเดิม\n\n## Workflow\n\n1. **แอดมิน** สร้างบัญชี (must_change_password = true)\n2. **ผู้ใช้** ล็อกอินครั้งแรก\n3. **ระบบ** middleware พาไปหน้าเปลี่ยนรหัส\n4. **ผู้ใช้** ตั้งรหัสใหม่\n5. **ระบบ** Zod ตรวจ แล้ว hash ใหม่ ปลด flag\n6. **ผู้ใช้** ใช้งานได้ตามปกติ\n\n## Task ย่อย\n\n- [ ] ฟิลด์ must_change_password\n- [ ] หน้า /change-password\n- [ ] API เปลี่ยนรหัส\n- [ ] middleware บังคับ\n\n## ต้องเสร็จก่อน\n\n- AUTH-1\n\n**Branch:** `feat/AUTH-2-first-password-change`\n"
     },
     {
       "id": "AUTH-3",
       "title": "[AUTH-3] ทุก API เช็กสิทธิ์ตาม role",
-      "labels": [
-        "story",
-        "epic:AUTH",
-        "sprint:S1"
-      ],
+      "labels": ["story", "epic:AUTH", "sprint:S1"],
       "body": "**ID:** AUTH-3 · **Epic:** ล็อกอินและสิทธิ์ · **Sprint:** S1 · **Point:** 3\n\n## User story\n\nในฐานะระบบ ทุก API ต้องเช็กสิทธิ์ตาม role เพื่อกันการเข้าถึงข้ามสิทธิ์\n\n## เงื่อนไขยอมรับ\n\n- [ ] เรียก API ข้าม role ได้ 403\n- [ ] อาจารย์ขอบันทึกของนศ. ที่ไม่ได้ดูแลได้ 403\n\n## Workflow\n\n1. **ผู้ใช้** ส่ง request เข้า API\n2. **ระบบ** อ่าน session ไม่มี: 401\n3. **ระบบ** requireRole() role ไม่ตรง: 403\n4. **ระบบ** canAccessStudent() ไม่ใช่เจ้าของหรือไม่ได้ดูแล: 403\n5. **ระบบ** ผ่านแล้วทำงานต่อ\n\n## Task ย่อย\n\n- [ ] util requireRole()\n- [ ] util canAccessStudent()\n- [ ] route middleware หน้าเว็บ\n- [ ] test ข้าม role ได้ 403\n\n## ต้องเสร็จก่อน\n\n- AUTH-1\n\n**Branch:** `feat/AUTH-3-role-guard`\n"
     },
     {
       "id": "LOG-1",
       "title": "[LOG-1] เขียนบันทึกวันนี้จากมือถือ",
-      "labels": [
-        "story",
-        "epic:LOG",
-        "sprint:S2"
-      ],
+      "labels": ["story", "epic:LOG", "sprint:S2"],
       "body": "**ID:** LOG-1 · **Epic:** บันทึกรายวัน · **Sprint:** S2 · **Point:** 5\n\n## User story\n\nในฐานะนักศึกษา ฉันต้องการเขียนบันทึกวันนี้จากมือถือ เพื่อจดเสร็จในไม่ถึง 2 นาที\n\n## เงื่อนไขยอมรับ\n\n- [ ] ช่อง ทำอะไร / เรียนรู้อะไร / ปัญหา / ชั่วโมง\n- [ ] Zod ตรวจทั้งหน้าเว็บและ server\n- [ ] วันละ 1 บันทึก (unique)\n\n## Workflow\n\n1. **นศ.** เปิดหน้า \"วันนี้\"\n2. **ระบบ** ดึงบันทึกวันนี้ถ้ามี มาให้แก้ต่อ\n3. **นศ.** กรอกข้อมูลแล้วกดบันทึก\n4. **ระบบ** Zod ตรวจที่หน้าเว็บ\n5. **ระบบ** PUT /api/logs/[date] + requireRole(student) + Zod\n6. **ระบบ** upsert ตาม (student_id, work_date)\n7. **นศ.** เห็นข้อความ \"บันทึกแล้ว\"\n\n## Task ย่อย\n\n- [ ] shared/schemas/log.ts\n- [ ] API GET/PUT /api/logs/[date]\n- [ ] หน้า /student/today แบบ mobile-first\n- [ ] test วันซ้ำ และชั่วโมงเกิน 24\n\n## ต้องเสร็จก่อน\n\n- AUTH-3\n\n**Branch:** `feat/LOG-1-daily-log-form`\n"
     },
     {
       "id": "LOG-2",
       "title": "[LOG-2] แท็กสกิลและแนบไฟล์",
-      "labels": [
-        "story",
-        "epic:LOG",
-        "sprint:S2"
-      ],
+      "labels": ["story", "epic:LOG", "sprint:S2"],
       "body": "**ID:** LOG-2 · **Epic:** บันทึกรายวัน · **Sprint:** S2 · **Point:** 5\n\n## User story\n\nในฐานะนักศึกษา ฉันต้องการติดแท็กสกิลและแนบไฟล์ เพื่อใช้สรุปงานตอนท้าย\n\n## เงื่อนไขยอมรับ\n\n- [ ] เลือกแท็กเดิมหรือพิมพ์ใหม่ได้\n- [ ] รูปหรือ PDF ไม่เกิน 5 MB ตรวจชนิดไฟล์จริง\n- [ ] ดาวน์โหลดไฟล์ได้เฉพาะคนที่มีสิทธิ์\n\n## Workflow\n\n1. **นศ.** พิมพ์ชื่อแท็ก\n2. **ระบบ** แนะนำแท็กที่มีอยู่\n3. **นศ.** เลือกหรือสร้างแท็กใหม่ แล้วแนบไฟล์\n4. **ระบบ** ตรวจขนาด และ magic bytes ของไฟล์\n5. **ระบบ** ตั้งชื่อไฟล์ใหม่ด้วย uuid เก็บใน uploads\n6. **ระบบ** บันทึก attachments ผูกกับบันทึก\n\n## Task ย่อย\n\n- [ ] API ค้นแท็ก\n- [ ] component TagInput\n- [ ] API อัปโหลดไฟล์\n- [ ] ตรวจชนิดไฟล์จริง\n- [ ] API ดาวน์โหลดที่เช็กสิทธิ์\n\n## ต้องเสร็จก่อน\n\n- LOG-1\n\n**Branch:** `feat/LOG-2-tags-attachments`\n"
     },
     {
       "id": "LOG-3",
       "title": "[LOG-3] ปฏิทินวันที่ยังไม่เขียน",
-      "labels": [
-        "story",
-        "epic:LOG",
-        "sprint:S2"
-      ],
+      "labels": ["story", "epic:LOG", "sprint:S2"],
       "body": "**ID:** LOG-3 · **Epic:** บันทึกรายวัน · **Sprint:** S2 · **Point:** 3\n\n## User story\n\nในฐานะนักศึกษา ฉันต้องการเห็นวันที่ยังไม่ได้เขียน เพื่อไม่ให้ขาด\n\n## เงื่อนไขยอมรับ\n\n- [ ] วันทำงานที่ขาดขึ้นสีแดง\n- [ ] ชั่วโมงสะสมตรงกับผลรวมในฐานข้อมูล\n\n## Workflow\n\n1. **นศ.** เปิดหน้าปฏิทิน\n2. **ระบบ** คำนวณวันทำงานจากวันเริ่มถึงวันนี้ (จันทร์–ศุกร์)\n3. **ระบบ** เทียบกับบันทึกที่มี\n4. **ระบบ** SUM ชั่วโมงด้วย SQL\n5. **นศ.** เห็นวันขาดและชั่วโมงสะสม\n\n## Task ย่อย\n\n- [ ] API /api/me/summary\n- [ ] ฟังก์ชันนับวันทำงาน\n- [ ] หน้าปฏิทิน\n- [ ] test นับวันขาด\n\n## ต้องเสร็จก่อน\n\n- LOG-1\n\n**Branch:** `feat/LOG-3-calendar-summary`\n"
     },
     {
       "id": "LOG-4",
       "title": "[LOG-4] ล็อกบันทึกเก่าเกิน 7 วัน",
-      "labels": [
-        "story",
-        "epic:LOG",
-        "sprint:S2"
-      ],
+      "labels": ["story", "epic:LOG", "sprint:S2"],
       "body": "**ID:** LOG-4 · **Epic:** บันทึกรายวัน · **Sprint:** S2 · **Point:** 2\n\n## User story\n\nในฐานะอาจารย์ ฉันต้องการให้บันทึกเก่าแก้ไม่ได้ เพื่อเชื่อถือข้อมูลได้\n\n## เงื่อนไขยอมรับ\n\n- [ ] เกิน 7 วันแก้ไม่ได้ทั้งหน้าเว็บและ API\n\n## Workflow\n\n1. **นศ.** กดแก้บันทึกเก่า\n2. **ระบบ** isLocked(): เกิน 7 วัน หรือเล่มอนุมัติแล้ว?\n3. **ระบบ** ล็อก: ตอบ 403 \"บันทึกถูกล็อก\"\n4. **ระบบ** ไม่ล็อก: แก้ได้\n5. **นศ.** หน้าเว็บแสดงไอคอนล็อกแทนปุ่มแก้\n\n## Task ย่อย\n\n- [ ] ฟังก์ชัน isLocked()\n- [ ] บังคับใน API\n- [ ] UI ไอคอนล็อก\n- [ ] test\n\n## ต้องเสร็จก่อน\n\n- LOG-1\n\n**Branch:** `feat/LOG-4-lock-old-entries`\n"
     },
     {
       "id": "ADV-1",
       "title": "[ADV-1] หน้ารวมนักศึกษาที่ดูแล",
-      "labels": [
-        "story",
-        "epic:ADV",
-        "sprint:S3"
-      ],
+      "labels": ["story", "epic:ADV", "sprint:S3"],
       "body": "**ID:** ADV-1 · **Epic:** อาจารย์ติดตาม · **Sprint:** S3 · **Point:** 3\n\n## User story\n\nในฐานะอาจารย์ ฉันต้องการหน้ารวมนักศึกษาที่ดูแล เพื่อรู้ว่าใครหายไป\n\n## เงื่อนไขยอมรับ\n\n- [ ] แสดงวันที่ขาด ชั่วโมงสะสม บันทึกล่าสุด\n- [ ] เรียงคนที่ขาดมากสุดก่อน\n\n## Workflow\n\n1. **อาจารย์** เข้าระบบ\n2. **ระบบ** ดึงนศ. ที่ advisor_id = ตัวเอง ใน query เดียว\n3. **ระบบ** คำนวณวันขาดและชั่วโมง\n4. **อาจารย์** เห็นรายชื่อเรียงตามวันขาด\n5. **อาจารย์** กดชื่อเพื่อดูบันทึกรายวัน\n\n## Task ย่อย\n\n- [ ] API /api/advisor/students (ไม่ N+1)\n- [ ] หน้า dashboard อาจารย์\n- [ ] หน้ารายละเอียดนักศึกษา\n\n## ต้องเสร็จก่อน\n\n- LOG-3\n\n**Branch:** `feat/ADV-1-advisor-dashboard`\n"
     },
     {
       "id": "ADV-2",
       "title": "[ADV-2] คอมเมนต์ในบันทึก",
-      "labels": [
-        "story",
-        "epic:ADV",
-        "sprint:S3"
-      ],
+      "labels": ["story", "epic:ADV", "sprint:S3"],
       "body": "**ID:** ADV-2 · **Epic:** อาจารย์ติดตาม · **Sprint:** S3 · **Point:** 3\n\n## User story\n\nในฐานะอาจารย์ ฉันต้องการคอมเมนต์ในบันทึก เพื่อแนะนำระหว่างฝึกงาน\n\n## เงื่อนไขยอมรับ\n\n- [ ] นักศึกษาตอบได้\n- [ ] มีจุดแจ้งเตือนเมื่อมีคอมเมนต์ใหม่\n\n## Workflow\n\n1. **อาจารย์** เขียนคอมเมนต์ใต้บันทึก\n2. **ระบบ** requireRole(advisor) + เช็กว่าดูแลคนนี้\n3. **ระบบ** บันทึก comments\n4. **นศ.** เห็นจุดแจ้งเตือนที่บันทึกนั้น\n5. **นศ.** ตอบกลับ\n6. **อาจารย์** เห็นจุดแจ้งเตือน\n\n## Task ย่อย\n\n- [ ] API comments\n- [ ] ฟิลด์ last_seen สำหรับแจ้งเตือน\n- [ ] component เธรดคอมเมนต์\n- [ ] badge แจ้งเตือน\n\n## ต้องเสร็จก่อน\n\n- LOG-1\n\n**Branch:** `feat/ADV-2-log-comments`\n"
     },
     {
       "id": "ADM-1",
       "title": "[ADM-1] นำเข้ารายชื่อจาก CSV",
-      "labels": [
-        "story",
-        "epic:ADM",
-        "sprint:S3"
-      ],
+      "labels": ["story", "epic:ADM", "sprint:S3"],
       "body": "**ID:** ADM-1 · **Epic:** แอดมิน · **Sprint:** S3 · **Point:** 5\n\n## User story\n\nในฐานะแอดมิน ฉันต้องการนำเข้ารายชื่อจาก CSV เพื่อไม่ต้องกรอกทีละคน\n\n## เงื่อนไขยอมรับ\n\n- [ ] ตรวจทุกแถวก่อนบันทึก\n- [ ] แถวผิดแสดงเลขแถวและเหตุผล\n- [ ] มีแถวผิดแล้วไม่บันทึกเลย\n\n## Workflow\n\n1. **แอดมิน** อัปโหลดไฟล์ CSV\n2. **ระบบ** parse แล้วให้ Zod ตรวจทุกแถว\n3. **ระบบ** มีแถวผิด: แสดงตารางเลขแถว + เหตุผล\n4. **แอดมิน** ไม่มีแถวผิด: ดูตัวอย่างแล้วกดยืนยัน\n5. **ระบบ** บันทึกทั้งหมดใน transaction เดียว\n6. **ระบบ** สร้างบัญชีแบบต้องเปลี่ยนรหัส + audit\n\n## Task ย่อย\n\n- [ ] ไฟล์ CSV ตัวอย่าง\n- [ ] parser (papaparse)\n- [ ] API validate และ commit\n- [ ] หน้า import\n\n## ต้องเสร็จก่อน\n\n- AUTH-3\n\n**Branch:** `feat/ADM-1-csv-import`\n"
     },
     {
       "id": "ADM-2",
       "title": "[ADM-2] สร้างรุ่นและจับคู่อาจารย์",
-      "labels": [
-        "story",
-        "epic:ADM",
-        "sprint:S3"
-      ],
+      "labels": ["story", "epic:ADM", "sprint:S3"],
       "body": "**ID:** ADM-2 · **Epic:** แอดมิน · **Sprint:** S3 · **Point:** 3\n\n## User story\n\nในฐานะแอดมิน ฉันต้องการสร้างรุ่นและจับคู่อาจารย์กับนักศึกษา เพื่อเริ่มใช้งานแต่ละปี\n\n## เงื่อนไขยอมรับ\n\n- [ ] เปลี่ยนอาจารย์ได้\n- [ ] ทุกการเปลี่ยนบันทึกลง audit log\n\n## Workflow\n\n1. **แอดมิน** สร้างรุ่น ตั้งวันเริ่มและวันจบ\n2. **แอดมิน** เลือกนักศึกษาหลายคน\n3. **แอดมิน** เลือกอาจารย์แล้วบันทึก\n4. **ระบบ** บันทึก audit: จากอาจารย์ไหน ไปอาจารย์ไหน\n\n## Task ย่อย\n\n- [ ] CRUD cohorts\n- [ ] หน้าจับคู่แบบเลือกหลายคน\n- [ ] บันทึก audit\n\n## ต้องเสร็จก่อน\n\n- ADM-1\n\n**Branch:** `feat/ADM-2-cohort-assign`\n"
     },
     {
       "id": "ADM-3",
       "title": "[ADM-3] ดู audit log",
-      "labels": [
-        "story",
-        "epic:ADM",
-        "sprint:S3"
-      ],
+      "labels": ["story", "epic:ADM", "sprint:S3"],
       "body": "**ID:** ADM-3 · **Epic:** แอดมิน · **Sprint:** S3 · **Point:** 2\n\n## User story\n\nในฐานะแอดมิน ฉันต้องการดู audit log เพื่อตรวจย้อนหลังได้\n\n## เงื่อนไขยอมรับ\n\n- [ ] บันทึกล็อกอิน เปลี่ยนสิทธิ์ อนุมัติเล่ม\n- [ ] ไม่มี API แก้หรือลบ\n\n## Workflow\n\n1. **ระบบ** ทุก action สำคัญเรียก writeAudit()\n2. **ระบบ** insert audit_logs (actor, action, target, ip)\n3. **แอดมิน** เปิดหน้า audit log\n4. **แอดมิน** กรองตามประเภทและช่วงวัน\n\n## Task ย่อย\n\n- [ ] util writeAudit()\n- [ ] หน้าแสดง + ตัวกรอง\n- [ ] แบ่งหน้า\n\n## ต้องเสร็จก่อน\n\n- AUTH-1\n\n**Branch:** `feat/ADM-3-audit-log`\n"
     },
     {
       "id": "PRE-1",
       "title": "[PRE-1] สร้างสรุปงานพรีเซ็น",
-      "labels": [
-        "story",
-        "epic:PRE",
-        "sprint:S4"
-      ],
+      "labels": ["story", "epic:PRE", "sprint:S4"],
       "body": "**ID:** PRE-1 · **Epic:** สรุปพรีเซ็น · **Sprint:** S4 · **Point:** 8\n\n## User story\n\nในฐานะนักศึกษา ฉันต้องการกดสร้างสรุปงานพรีเซ็น เพื่อไม่ต้องรวบรวมเอง\n\n## เงื่อนไขยอมรับ\n\n- [ ] timeline รายสัปดาห์\n- [ ] สกิลเรียงตามชั่วโมง\n- [ ] งานเด่นพร้อมรูป\n- [ ] ปัญหาและสิ่งที่เรียนรู้\n\n## Workflow\n\n1. **นศ.** กด \"สร้างสรุปงานพรีเซ็น\"\n2. **ระบบ** ดึงบันทึกทั้งหมดของตัวเอง\n3. **ระบบ** จัดกลุ่มรายสัปดาห์\n4. **ระบบ** รวมชั่วโมงต่อแท็ก\n5. **ระบบ** ดึงบันทึกที่ติดดาวเป็นงานเด่น\n6. **นศ.** ปรับลำดับหรือซ่อนบางข้อ\n\n## Task ย่อย\n\n- [ ] ปุ่มติดดาวงานเด่น (is_highlight)\n- [ ] service buildSummary()\n- [ ] หน้าสรุป\n- [ ] test จัดกลุ่มสัปดาห์\n\n## ต้องเสร็จก่อน\n\n- LOG-2\n\n**Branch:** `feat/PRE-1-presentation-summary`\n"
     },
     {
       "id": "PRE-2",
       "title": "[PRE-2] โหมดนำเสนอและพิมพ์ PDF",
-      "labels": [
-        "story",
-        "epic:PRE",
-        "sprint:S4"
-      ],
+      "labels": ["story", "epic:PRE", "sprint:S4"],
       "body": "**ID:** PRE-2 · **Epic:** สรุปพรีเซ็น · **Sprint:** S4 · **Point:** 3\n\n## User story\n\nในฐานะนักศึกษา ฉันต้องการเปิดสรุปแบบเต็มจอและพิมพ์เป็น PDF เพื่อใช้พรีเซ็น\n\n## เงื่อนไขยอมรับ\n\n- [ ] เต็มจอ เลื่อนทีละหัวข้อด้วยลูกศร\n- [ ] พิมพ์จากเบราว์เซอร์ได้ไม่ตกขอบ\n\n## Workflow\n\n1. **นศ.** กด \"โหมดนำเสนอ\"\n2. **ระบบ** เปิดเต็มจอ เลื่อนด้วยปุ่มลูกศร\n3. **นศ.** กด \"พิมพ์\"\n4. **ระบบ** CSS print จัดหน้า A4 แนวนอน\n5. **นศ.** บันทึกเป็น PDF\n\n## Task ย่อย\n\n- [ ] layout แบบสไลด์\n- [ ] Fullscreen API\n- [ ] @media print\n- [ ] ทดสอบ Chrome และ Safari\n\n## ต้องเสร็จก่อน\n\n- PRE-1\n\n**Branch:** `feat/PRE-2-present-mode`\n"
     },
     {
       "id": "SLOT-1",
       "title": "[SLOT-1] จองรอบพรีเซ็น",
-      "labels": [
-        "story",
-        "epic:SLOT",
-        "sprint:S4"
-      ],
+      "labels": ["story", "epic:SLOT", "sprint:S4"],
       "body": "**ID:** SLOT-1 · **Epic:** จองรอบและให้คะแนน · **Sprint:** S4 · **Point:** 3\n\n## User story\n\nในฐานะนักศึกษา ฉันต้องการจองรอบพรีเซ็น เพื่อไม่ต้องนัดผ่านแชท\n\n## เงื่อนไขยอมรับ\n\n- [ ] 1 รอบได้ 1 คน\n- [ ] กดจองพร้อมกันได้คนเดียว\n\n## Workflow\n\n1. **อาจารย์** สร้างรอบ (วันและเวลา)\n2. **นศ.** เห็นรอบว่างของอาจารย์ตัวเอง\n3. **นศ.** กดจอง\n4. **ระบบ** UPDATE … WHERE student_id IS NULL\n5. **ระบบ** สำเร็จ: ยืนยัน / ไม่สำเร็จ: \"มีคนจองแล้ว\"\n\n## Task ย่อย\n\n- [ ] API slots\n- [ ] conditional update กันจองชน\n- [ ] หน้านักศึกษาและอาจารย์\n- [ ] test จองพร้อมกัน 2 คน\n\n## ต้องเสร็จก่อน\n\n- ADM-2\n\n**Branch:** `feat/SLOT-1-book-slot`\n"
     },
     {
       "id": "SLOT-2",
       "title": "[SLOT-2] ให้คะแนนตามเกณฑ์ผ่านมือถือ",
-      "labels": [
-        "story",
-        "epic:SLOT",
-        "sprint:S4"
-      ],
+      "labels": ["story", "epic:SLOT", "sprint:S4"],
       "body": "**ID:** SLOT-2 · **Epic:** จองรอบและให้คะแนน · **Sprint:** S4 · **Point:** 5\n\n## User story\n\nในฐานะอาจารย์ ฉันต้องการให้คะแนนตามเกณฑ์ผ่านมือถือ เพื่อไม่ต้องรวมคะแนนเอง\n\n## เงื่อนไขยอมรับ\n\n- [ ] คะแนนไม่เกินค่าสูงสุดของเกณฑ์\n- [ ] รวมคะแนนอัตโนมัติ\n- [ ] แอดมิน export CSV ได้\n\n## Workflow\n\n1. **แอดมิน** ตั้งเกณฑ์และคะแนนเต็ม\n2. **อาจารย์** เปิดรอบพรีเซ็นบนมือถือ\n3. **อาจารย์** ใส่คะแนนทีละข้อ\n4. **ระบบ** Zod ตรวจ แล้วบันทึกอัตโนมัติ\n5. **ระบบ** รวมคะแนน\n6. **แอดมิน** export CSV ทั้งรุ่น\n\n## Task ย่อย\n\n- [ ] CRUD rubric (แอดมิน)\n- [ ] หน้าให้คะแนนบนมือถือ\n- [ ] API scores\n- [ ] export CSV\n\n## ต้องเสร็จก่อน\n\n- SLOT-1\n\n**Branch:** `feat/SLOT-2-scoring`\n"
     },
     {
       "id": "RPT-1",
       "title": "[RPT-1] สร้างรูปเล่มฉบับร่าง",
-      "labels": [
-        "story",
-        "epic:RPT",
-        "sprint:S5"
-      ],
+      "labels": ["story", "epic:RPT", "sprint:S5"],
       "body": "**ID:** RPT-1 · **Epic:** รูปเล่มรายงาน · **Sprint:** S5 · **Point:** 8\n\n## User story\n\nในฐานะนักศึกษา ฉันต้องการสร้างรูปเล่มฉบับร่างจากบันทึก เพื่อไม่ต้องพิมพ์ใหม่\n\n## เงื่อนไขยอมรับ\n\n- [ ] ดึงข้อมูลบริษัท งานรายสัปดาห์ สกิล ภาคผนวก\n- [ ] มีช่องกรอกกิตติกรรมประกาศและบทสรุป\n\n## Workflow\n\n1. **นศ.** กด \"สร้างเล่ม\"\n2. **ระบบ** ดึงข้อมูลนักศึกษา บริษัท อาจารย์\n3. **ระบบ** ใช้ buildSummary() จัดงานรายสัปดาห์และสกิล\n4. **ระบบ** ใส่รูปงานเด่นในภาคผนวก\n5. **นศ.** กรอกกิตติกรรมประกาศและบทสรุป\n6. **ระบบ** บันทึก reports (draft, version + 1)\n\n## Task ย่อย\n\n- [ ] service buildReport()\n- [ ] หน้าแก้ฉบับร่าง + preview\n- [ ] เก็บ version\n\n## ต้องเสร็จก่อน\n\n- PRE-1\n\n**Branch:** `feat/RPT-1-report-draft`\n"
     },
     {
       "id": "RPT-2",
       "title": "[RPT-2] Export .docx และ PDF",
-      "labels": [
-        "story",
-        "epic:RPT",
-        "sprint:S5"
-      ],
+      "labels": ["story", "epic:RPT", "sprint:S5"],
       "body": "**ID:** RPT-2 · **Epic:** รูปเล่มรายงาน · **Sprint:** S5 · **Point:** 5\n\n## User story\n\nในฐานะนักศึกษา ฉันต้องการ export เป็น .docx และ PDF เพื่อแก้ต่อหรือส่ง\n\n## เงื่อนไขยอมรับ\n\n- [ ] เปิดใน Word แล้วแก้ต่อได้\n- [ ] ฟอนต์ไทยไม่เพี้ยน\n\n## Workflow\n\n1. **นศ.** กด export\n2. **ระบบ** สร้าง .docx ด้วยไลบรารี docx ตามแม่แบบคณะ\n3. **ระบบ** ส่งต่อ LibreOffice แปลงเป็น PDF\n4. **นศ.** ดาวน์โหลดไฟล์\n\n## Task ย่อย\n\n- [ ] แม่แบบเล่ม\n- [ ] ติดตั้งฟอนต์ไทยใน container\n- [ ] endpoint export docx และ pdf\n- [ ] ทดสอบเปิดใน Word\n\n## ต้องเสร็จก่อน\n\n- RPT-1\n\n**Branch:** `feat/RPT-2-docx-pdf-export`\n"
     },
     {
       "id": "RPT-3",
       "title": "[RPT-3] ส่งเล่มให้อาจารย์ตรวจและอนุมัติ",
-      "labels": [
-        "story",
-        "epic:RPT",
-        "sprint:S5"
-      ],
+      "labels": ["story", "epic:RPT", "sprint:S5"],
       "body": "**ID:** RPT-3 · **Epic:** รูปเล่มรายงาน · **Sprint:** S5 · **Point:** 3\n\n## User story\n\nในฐานะอาจารย์ ฉันต้องการตรวจแล้วอนุมัติหรือส่งกลับแก้ เพื่อจบงานในระบบ\n\n## เงื่อนไขยอมรับ\n\n- [ ] สถานะ draft → submitted → revise หรือ approved\n- [ ] อนุมัติแล้วแก้ไม่ได้\n\n## Workflow\n\n1. **นศ.** กดส่งเล่ม (draft → submitted)\n2. **อาจารย์** เห็นเล่มในคิวตรวจ\n3. **อาจารย์** อ่านและคอมเมนต์\n4. **อาจารย์** ส่งกลับแก้ (revise) หรืออนุมัติ (approved)\n5. **ระบบ** บันทึก report_reviews + audit\n6. **ระบบ** approved: ล็อกเล่มและบันทึกทั้งหมด\n\n## Task ย่อย\n\n- [ ] state machine ห้ามข้ามสถานะ\n- [ ] หน้าคิวตรวจของอาจารย์\n- [ ] report_reviews\n- [ ] test เปลี่ยนสถานะผิดลำดับ\n\n## ต้องเสร็จก่อน\n\n- RPT-2\n\n**Branch:** `feat/RPT-3-report-approval`\n"
     },
     {
       "id": "MAP-1",
       "title": "[MAP-1] แผนที่บริษัทของนักศึกษา",
-      "labels": [
-        "story",
-        "epic:MAP",
-        "sprint:S6"
-      ],
+      "labels": ["story", "epic:MAP", "sprint:S6"],
       "body": "**ID:** MAP-1 · **Epic:** แผนที่บริษัท · **Sprint:** S6 · **Point:** 3\n\n## User story\n\nในฐานะอาจารย์ ฉันต้องการดูแผนที่บริษัทของนักศึกษา เพื่อวางแผนไปนิเทศ\n\n## เงื่อนไขยอมรับ\n\n- [ ] มีหมุดทุกบริษัท\n- [ ] กดหมุดเห็นรายชื่อนักศึกษา\n\n## Workflow\n\n1. **แอดมิน** ใส่พิกัดบริษัท\n2. **อาจารย์** เปิดหน้าแผนที่\n3. **ระบบ** ArcGIS โหลดแผนที่ด้วย API key\n4. **ระบบ** แสดงหมุดบริษัทของนักศึกษาที่ดูแล\n5. **อาจารย์** กดหมุดดูรายชื่อ\n\n## Task ย่อย\n\n- [ ] API key ใน .env\n- [ ] component แผนที่ (client-only)\n- [ ] API บริษัทของอาจารย์\n\n## ต้องเสร็จก่อน\n\n- ADM-1\n\n**Branch:** `feat/MAP-1-company-map`\n"
     },
     {
       "id": "QA-1",
       "title": "[QA-1] เก็บ feedback จากผู้ใช้จริงและแก้บั๊ก",
-      "labels": [
-        "story",
-        "epic:QA",
-        "sprint:S6"
-      ],
+      "labels": ["story", "epic:QA", "sprint:S6"],
       "body": "**ID:** QA-1 · **Epic:** ทดสอบและเตรียมพรีเซ็น · **Sprint:** S6 · **Point:** 0\n\n## User story\n\nในฐานะผู้พัฒนา ฉันต้องการ feedback จากเพื่อนที่ใช้จริง เพื่อแก้ก่อนพรีเซ็น\n\n## เงื่อนไขยอมรับ\n\n- [ ] ได้ feedback อย่างน้อย 10 คน\n- [ ] บั๊กร้ายแรงปิดหมด\n\n## Workflow\n\n1. **Dev** ส่งแบบสอบถามสั้นให้เพื่อน\n2. **Dev** เปิด Issue ตามบั๊กที่เจอ\n3. **Dev** แก้ทีละ MR\n\n## Task ย่อย\n\n- [ ] แบบสอบถาม\n- [ ] สรุปผล\n- [ ] แก้บั๊ก\n\n## ต้องเสร็จก่อน\n\n- RPT-3\n\n**Branch:** `fix/QA-1-user-feedback`\n"
     },
     {
       "id": "QA-2",
       "title": "[QA-2] ตรวจ security ตาม OWASP Top 10",
-      "labels": [
-        "story",
-        "epic:QA",
-        "sprint:S6"
-      ],
+      "labels": ["story", "epic:QA", "sprint:S6"],
       "body": "**ID:** QA-2 · **Epic:** ทดสอบและเตรียมพรีเซ็น · **Sprint:** S6 · **Point:** 0\n\n## User story\n\nในฐานะผู้พัฒนา ฉันต้องการตรวจ security ก่อนพรีเซ็น เพื่อตอบกรรมการได้\n\n## เงื่อนไขยอมรับ\n\n- [ ] ช่องโหว่ระดับสูง 0 รายการ\n\n## Workflow\n\n1. **Dev** ไล่เช็กตามรายการ OWASP Top 10\n2. **Dev** ลองเรียก API ข้ามสิทธิ์และอัปโหลดไฟล์ปลอม\n3. **Dev** แก้และบันทึกผล\n\n## Task ย่อย\n\n- [ ] เช็กสิทธิ์ทุก API\n- [ ] เช็กอัปโหลดไฟล์\n- [ ] เช็ก dependency ด้วย npm audit\n- [ ] สรุปผลลงสไลด์\n\n## ต้องเสร็จก่อน\n\n- RPT-3\n\n**Branch:** `chore/QA-2-security-check`\n"
     },
     {
       "id": "QA-3",
       "title": "[QA-3] เตรียมข้อมูลเดโม สไลด์ และซ้อม",
-      "labels": [
-        "story",
-        "epic:QA",
-        "sprint:S6"
-      ],
+      "labels": ["story", "epic:QA", "sprint:S6"],
       "body": "**ID:** QA-3 · **Epic:** ทดสอบและเตรียมพรีเซ็น · **Sprint:** S6 · **Point:** 0\n\n## User story\n\nในฐานะผู้พัฒนา ฉันต้องการเดโมที่ลื่นและสไลด์ที่ชัด เพื่อพรีเซ็นได้ดี\n\n## เงื่อนไขยอมรับ\n\n- [ ] เดโมครบ 3 role ใน 10 นาที\n- [ ] ซ้อมอย่างน้อย 2 รอบ\n\n## Workflow\n\n1. **Dev** เตรียมบัญชีเดโมแต่ละ role\n2. **Dev** ทำสไลด์: ปัญหา → ระบบ → ผลการใช้จริง\n3. **Dev** ซ้อมจับเวลา\n\n## Task ย่อย\n\n- [ ] บัญชีเดโม\n- [ ] สไลด์\n- [ ] ซ้อม 2 รอบ\n\n## ต้องเสร็จก่อน\n\n- QA-1\n\n"
     }
   ]

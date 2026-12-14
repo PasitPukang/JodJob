@@ -60,9 +60,15 @@ npm run dev              # เปิด http://localhost:3000
 
 ### คำสั่งที่ใช้บ่อย
 
-| คำสั่ง | ใช้ทำอะไร |
-| --- | --- |
-| `npm run dev` | รันโหมดพัฒนา |
-| `npm run build` | build สำหรับ production |
-| `npm run typecheck` | ตรวจ TypeScript |
+| คำสั่ง                                           | ใช้ทำอะไร                    |
+| ---------------------------------------------- | --------------------------- |
+| `npm run dev`                                  | รันโหมดพัฒนา                  |
+| `npm run build`                                | build สำหรับ production      |
+| `npm run typecheck`                            | ตรวจ TypeScript             |
 | `docker build --target production -t jodjob .` | สร้าง image สำหรับ production |
+
+## CI
+
+GitHub Actions (`.github/workflows/ci.yml`) รันทุก Pull Request ที่เข้า `main` และทุกครั้งที่ push เข้า `main` ด้วย job เดียวชื่อ `ci` ตามลำดับ: `npm ci` → `npm run lint` → `npm run format:check` → `npm run typecheck` → `npm test` → `npm run build`
+
+สิ่งที่คนต้องตั้งเองใน GitHub: Settings → Rules → Rulesets (ของ `main`) → เปิด "Require status checks to pass" แล้วเพิ่ม check ชื่อ `ci` เพื่อให้ merge ไม่ได้ถ้า CI ไม่ผ่าน
