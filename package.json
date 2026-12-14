@@ -15,7 +15,9 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:seed": "tsx server/db/seed.ts"
+    "db:seed": "tsx server/db/seed.ts",
+    "build:migrate": "esbuild server/db/migrate.ts --bundle --platform=node --format=esm --target=node22 --outfile=.output/migrate.mjs --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\"",
+    "db:migrate:prod": "node .output/migrate.mjs"
   },
   "dependencies": {
     "@iconify-json/lucide": "^1.2.166",
@@ -33,6 +35,7 @@
     "@nuxt/eslint": "^1.17.0",
     "@types/node": "^22.20.8",
     "drizzle-kit": "^0.31.11",
+    "esbuild": "^0.28.2",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
     "prettier": "^3.10.3",
