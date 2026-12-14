@@ -1,0 +1,210 @@
+// ตรรกะล็อกอิน/ล็อกบัญชี/session (AUTH-1) รับ db เป็นพารามิเตอร์เพื่อให้ test กับฐานข้อมูลจริงได้
+// route ใน server/api/auth/* เป็นแค่ตัวกลางเรียกฟังก์ชันในไฟล์นี้
+import { hash, verify } from '@node-rs/argon2'
+import { and, eq, gt } from 'drizzle-orm'
+import type { Db } from '../db'
+import { sessions, users } from '../db/schema'
+import type { AuthUser, LoginBody, LoginRedirect } from '../../shared/schemas/auth'
+import { recordAudit } from './audit'
+import { LOCK_MINUTES, MAX_FAILED_ATTEMPTS, SESSION_MAX_AGE_SECONDS } from './auth-config'
+
+export { LOCK_MINUTES, MAX_FAILED_ATTEMPTS, SESSION_MAX_AGE_SECONDS }
+
+export const INVALID_CREDENTIALS_MESSAGE = 'อีเมลหรือรหัสผ่านไม่ถูกต้อง'
+export const lockedMessage = (minutes: number) => `บัญชีถูกล็อกชั่วคราว ลองใหม่ใน ${minutes} นาที`
+
+// ---------- ฟังก์ชันล้วน (unit test) ----------
+
+export function redirectFor(user: Pick<AuthUser, 'role' | 'mustChangePassword'>): LoginRedirect {
+  if (user.mustChangePassword) return '/change-password'
+  return `/${user.role}`
+}
+
+export function isLocked(lockedUntil: Date | null, now: Date): boolean {
+  return lockedUntil !== null && lockedUntil.getTime() > now.getTime()
+}
+
+// นาทีที่ต้องรอ ปัดขึ้น และอย่างน้อย 1 นาที
+export function retryAfterMinutes(lockedUntil: Date, now: Date): number {
+  const ms = lockedUntil.getTime() - now.getTime()
+  return Math.max(1, Math.ceil(ms / 60_000))
+}
+
+// สถานะถัดไปเมื่อใส่รหัสผิด: ครบ 5 ครั้งล็อก 15 นาทีแล้วนับใหม่จาก 0
+export function nextFailedState(
+  failedAttempts: number,
+  now: Date
+): { failedAttempts: number; lockedUntil: Date | null; locked: boolean } {
+  const attempts = failedAttempts + 1
+  if (attempts >= MAX_FAILED_ATTEMPTS) {
+    return {
+      failedAttempts: 0,
+      lockedUntil: new Date(now.getTime() + LOCK_MINUTES * 60_000),
+      locked: true
+    }
+  }
+  return { failedAttempts: attempts, lockedUntil: null, locked: false }
+}
+
+export type LoginResult =
+  | { kind: 'ok'; user: AuthUser; sessionId: string; expiresAt: Date }
+  | { kind: 'invalid' }
+  | { kind: 'locked'; retryAfterMinutes: number }
+
+// แปลงผลล็อกอินเป็น HTTP status + body ตามสัญญาใน docs/api/auth.md
+export function loginResponse(result: LoginResult) {
+  switch (result.kind) {
+    case 'ok':
+      return {
+        status: 200,
+        body: { user: result.user, redirectTo: redirectFor(result.user) }
+      } as const
+    case 'locked':
+      return {
+        status: 423,
+        body: {
+          message: lockedMessage(result.retryAfterMinutes),
+          retryAfterMinutes: result.retryAfterMinutes
+        }
+      } as const
+    case 'invalid':
+      return { status: 401, body: { message: INVALID_CREDENTIALS_MESSAGE } } as const
+  }
+}
+
+// ---------- ฟังก์ชันที่ใช้ฐานข้อมูล ----------
+
+// hash ปลอมไว้ verify เมื่อไม่พบอีเมล ให้เวลาตอบใกล้เคียงกรณีรหัสผิด (กันเดาว่ามีอีเมลนี้ไหม)
+let dummyHash: Promise<string> | undefined
+function getDummyHash(): Promise<string> {
+  dummyHash ??= hash('jodjob-dummy-password-for-timing')
+  return dummyHash
+}
+
+async function safeVerify(passwordHash: string, password: string): Promise<boolean> {
+  try {
+    return await verify(passwordHash, password)
+  } catch {
+    // hash เสียหรือรูปแบบผิด ถือว่ารหัสไม่ถูก
+    return false
+  }
+}
+
+function toAuthUser(row: typeof users.$inferSelect): AuthUser {
+  return {
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    role: row.role,
+    mustChangePassword: row.mustChangePassword
+  }
+}
+
+export interface LoginContext {
+  ip?: string | null
+  now?: Date
+}
+
+export async function login(
+  db: Db,
+  input: LoginBody,
+  { ip = null, now = new Date() }: LoginContext = {}
+): Promise<LoginResult> {
+  const email = input.email.trim().toLowerCase()
+
+  // ล็อกแถวผู้ใช้ (FOR UPDATE) ตลอดการตรวจ: request ที่ยิงพร้อมกันต้องรอคิว นับครั้งผิดไม่หลุด
+  return db.transaction(async (tx) => {
+    const [row] = await tx.select().from(users).where(eq(users.email, email)).for('update')
+
+    if (!row) {
+      await safeVerify(await getDummyHash(), input.password)
+      await recordAudit(
+        tx,
+        'login_failed',
+        { targetType: 'user', detail: { email, reason: 'unknown_email' } },
+        ip
+      )
+      return { kind: 'invalid' }
+    }
+
+    const target = { actorId: row.id, targetType: 'user', targetId: row.id }
+
+    if (!row.isActive) {
+      // ผู้ใช้ที่ถูกปิดใช้งานตอบเหมือนรหัสผิด (verify ด้วยให้เวลาเท่ากัน) และไม่นับครั้งผิด
+      await safeVerify(row.passwordHash, input.password)
+      await recordAudit(tx, 'login_failed', { ...target, detail: { reason: 'inactive' } }, ip)
+      return { kind: 'invalid' }
+    }
+
+    // ล็อกอยู่: ไม่ verify รหัสเลย (กันเดารหัสระหว่างถูกล็อก)
+    if (isLocked(row.lockedUntil, now)) {
+      await recordAudit(tx, 'login_failed', { ...target, detail: { reason: 'locked' } }, ip)
+      return { kind: 'locked', retryAfterMinutes: retryAfterMinutes(row.lockedUntil!, now) }
+    }
+
+    const ok = await safeVerify(row.passwordHash, input.password)
+
+    if (!ok) {
+      const next = nextFailedState(row.failedAttempts, now)
+      await tx
+        .update(users)
+        .set({ failedAttempts: next.failedAttempts, lockedUntil: next.lockedUntil })
+        .where(eq(users.id, row.id))
+      await recordAudit(
+        tx,
+        'login_failed',
+        {
+          ...target,
+          detail: {
+            reason: 'wrong_password',
+            attempt: next.locked ? MAX_FAILED_ATTEMPTS : next.failedAttempts
+          }
+        },
+        ip
+      )
+      if (next.locked) {
+        await recordAudit(
+          tx,
+          'account_locked',
+          {
+            ...target,
+            detail: { minutes: LOCK_MINUTES, lockedUntil: next.lockedUntil!.toISOString() }
+          },
+          ip
+        )
+        return { kind: 'locked', retryAfterMinutes: LOCK_MINUTES }
+      }
+      return { kind: 'invalid' }
+    }
+
+    await tx.update(users).set({ failedAttempts: 0, lockedUntil: null }).where(eq(users.id, row.id))
+
+    const expiresAt = new Date(now.getTime() + SESSION_MAX_AGE_SECONDS * 1000)
+    const [session] = await tx
+      .insert(sessions)
+      .values({ userId: row.id, expiresAt, ip: ip ? ip.slice(0, 45) : null })
+      .returning({ id: sessions.id })
+
+    await recordAudit(tx, 'login_success', { ...target, detail: { sessionId: session!.id } }, ip)
+
+    return { kind: 'ok', user: toAuthUser(row), sessionId: session!.id, expiresAt }
+  })
+}
+
+// ผู้ใช้ของ session ที่ยังใช้ได้ (แถวยังอยู่ ยังไม่หมดอายุ และผู้ใช้ยังเปิดใช้งาน) ไม่งั้นได้ null
+export async function getSessionUser(
+  db: Db,
+  sessionId: string,
+  now: Date = new Date()
+): Promise<AuthUser | null> {
+  const [row] = await db
+    .select({ user: users })
+    .from(sessions)
+    .innerJoin(users, eq(sessions.userId, users.id))
+    .where(and(eq(sessions.id, sessionId), gt(sessions.expiresAt, now), eq(users.isActive, true)))
+  return row ? toAuthUser(row.user) : null
+}
+
+export async function deleteSession(db: Db, sessionId: string): Promise<void> {
+  await db.delete(sessions).where(eq(sessions.id, sessionId))
+}
