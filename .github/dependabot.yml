@@ -5,6 +5,14 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      # typescript-eslint (ใน @nuxt/eslint) รองรับ typescript แค่ <6.1.0
+      # TypeScript 7 ไม่มี JS compiler API แบบเดิม ทำให้ eslint พัง เปิดใหม่เมื่อ typescript-eslint รองรับ
+      - dependency-name: typescript
+        versions: ['>=6.1.0']
+      # runtime คือ Node 22 (Dockerfile, CI) ใช้ @types/node ให้ตรง major เดียวกัน
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
     groups:
       minor-and-patch:
         update-types: [minor, patch]
