@@ -3,7 +3,13 @@
 import type { Db } from '../db'
 import { auditLogs } from '../db/schema'
 
-export type AuditEvent = 'login_success' | 'login_failed' | 'account_locked' | 'logout'
+export type AuditEvent =
+  | 'login_success'
+  | 'login_failed'
+  | 'account_locked'
+  | 'logout'
+  | 'password_changed'
+  | 'password_change_failed'
 
 export interface AuditEntry {
   actorId?: string | null
