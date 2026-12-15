@@ -9,6 +9,7 @@ import { createDb } from '../../server/db'
 import { cohorts, logEntries, students, users } from '../../server/db/schema'
 import { findAttachment, readAttachment, saveAttachment } from '../../server/services/attachments'
 import { canAccessStudent } from '../../server/services/auth'
+import { getSummary } from '../../server/services/summary'
 import {
   getLog,
   getLogId,
@@ -144,5 +145,18 @@ describe.skipIf(!databaseUrl)('LOG-1 บันทึกรายวันกั�
     } finally {
       await rm(root, { recursive: true, force: true })
     }
+  })
+
+  it('สรุปปฏิทิน (LOG-3): ชั่วโมงสะสมเท่ากับ SUM ในฐานข้อมูล และวันขาดไม่รวมวันที่เขียนแล้ว', async () => {
+    const summary = (await getSummary(conn.db, studentId, '2026-12-04'))!
+    const rows = await conn.db.select().from(logEntries).where(eq(logEntries.studentId, studentId))
+    expect(summary.totalHours).toBe(rows.reduce((a, r) => a + r.hours, 0))
+    // รุ่นเริ่ม 2026-11-01 (อาทิตย์) ถึง 2026-12-04 (ศุกร์) = 25 วันทำงาน
+    expect(summary.workdays).toBe(25)
+    expect(summary.missing).not.toContain(day)
+    expect(summary.missing).not.toContain('2026-12-03')
+    expect(summary.missing).toContain('2026-12-02')
+    expect(summary.missing).toHaveLength(25 - 2)
+    expect(await getSummary(conn.db, randomUUID(), '2026-12-04')).toBeNull()
   })
 })
