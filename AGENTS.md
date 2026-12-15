@@ -26,10 +26,34 @@ Stack: Nuxt 4, Vue 3, Nuxt UI, Tailwind, Zod, PostgreSQL + PostGIS, Drizzle ORM,
 1. อ่าน Issue ของสตอรี่ให้ครบ ถ้าเงื่อนไขยอมรับไม่ชัด หยุดแล้วถามคน ห้ามเดา
 2. แตก branch จาก `main` ตามชื่อใน Issue เช่น `feat/LOG-1-daily-log-form`
 3. ทำเฉพาะสิ่งที่สตอรี่ขอ ไอเดียเพิ่มให้จดเป็นคอมเมนต์ใน Issue แทน
-4. commit แบบ Conventional Commits และใส่ ID สตอรี่ทุก commit
+4. commit ตามหัวข้อ "Commit messages" ด้านล่าง
 5. รัน `lint`, `typecheck`, `test` ในเครื่องให้ผ่านก่อน push
 6. เปิด PR เข้า `main` ตามเทมเพลต ใส่ `Closes #<Issue>` และวิธีทดสอบ
 7. QA/Sec รีวิวทุก PR ก่อน คนเป็นผู้กด merge เสมอ
+
+## Commit messages
+
+ใช้ Conventional Commits รูปแบบ `<type>(scope): <subject>`
+
+| type       | ใช้เมื่อ                             |
+| ---------- | --------------------------------- |
+| `feat`     | ฟีเจอร์ใหม่                          |
+| `fix`      | แก้ bug                            |
+| `docs`     | แก้เอกสาร                          |
+| `style`    | เปลี่ยน formatting หรือ white-space  |
+| `refactor` | ปรับโครงสร้างโค้ดโดยไม่เปลี่ยน behavior |
+| `test`     | เพิ่มหรือแก้ test                     |
+| `chore`    | งานจิปาถะ เช่น build, deps, ci      |
+
+- subject เป็นภาษาอังกฤษ ขึ้นต้นด้วยกริยารูปปกติ ตัวพิมพ์เล็ก ไม่มีจุดท้าย
+- ไม่ใส่ ID สตอรี่ใน subject ให้ใส่ใน footer เช่น `Refs: #10` หรือใน PR ด้วย `Closes #10`
+- ชื่อ PR ต้องเป็นรูปแบบเดียวกัน เพราะ squash merge ใช้ชื่อ PR เป็น commit บน `main`
+
+ตัวอย่าง:
+
+- `feat(auth): add JWT login`
+- `fix(user): correct null pointer when email missing`
+- `docs(readme): update installation steps`
 
 ## กติกาที่ห้ามละเมิด (Guardrails)
 
