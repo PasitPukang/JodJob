@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import {
+  ATTACHMENT_ACCEPT,
+  MAX_ATTACHMENT_BYTES,
   logEntrySchema,
+  type Attachment,
   todayInBangkok,
   type LogEntryBody,
   type LogEntryInput,
@@ -19,7 +22,14 @@ const dateLabel = new Intl.DateTimeFormat('th-TH', {
   timeZone: 'Asia/Bangkok'
 }).format(new Date())
 
-const state = reactive<LogEntryInput>({ did: '', learned: '', problem: '', hours: 8 })
+const state = reactive<LogEntryInput & { tags: string[] }>({
+  did: '',
+  learned: '',
+  problem: '',
+  hours: 8,
+  tags: []
+})
+const files = ref<Attachment[]>([])
 const saving = ref(false)
 const errorMessage = ref('')
 const savedAt = ref('')
@@ -39,8 +49,10 @@ watchEffect(() => {
     did: entry.did,
     learned: entry.learned ?? '',
     problem: entry.problem ?? '',
-    hours: entry.hours
+    hours: entry.hours,
+    tags: [...entry.tags]
   })
+  files.value = entry.attachments
   savedAt.value = entry.updatedAt
 })
 
@@ -53,6 +65,7 @@ async function onSubmit(event: FormSubmitEvent<LogEntryBody>) {
       body: event.data
     })
     savedAt.value = res.entry?.updatedAt ?? ''
+    if (res.entry) files.value = res.entry.attachments
     toast.add({ title: 'บันทึกแล้ว', color: 'success', icon: 'i-lucide-check' })
   } catch (e) {
     const err = e as { data?: { message?: string } }
@@ -61,6 +74,51 @@ async function onSubmit(event: FormSubmitEvent<LogEntryBody>) {
     saving.value = false
   }
 }
+
+// แท็ก: แนะนำแท็กที่มีอยู่ตามที่พิมพ์ หรือกดสร้างใหม่
+const tagSearch = ref('')
+const { data: tagData } = useFetch<{ tags: string[] }>('/api/tags', {
+  query: { q: tagSearch },
+  lazy: true,
+  server: false
+})
+const tagItems = computed(() => [...new Set([...(tagData.value?.tags ?? []), ...state.tags])])
+function addTag(name: string) {
+  const tag = name.trim().replace(/\s+/g, ' ')
+  if (tag && !state.tags.includes(tag)) state.tags.push(tag)
+  tagSearch.value = ''
+}
+
+// ไฟล์แนบ: อัปโหลดทันทีที่เลือก (ต้องบันทึกวันนี้ก่อน)
+const picked = ref<File | null>(null)
+const uploading = ref(false)
+watch(picked, async (file) => {
+  if (!file) return
+  errorMessage.value = ''
+  if (file.size > MAX_ATTACHMENT_BYTES) {
+    errorMessage.value = 'ไฟล์ต้องไม่เกิน 5 MB'
+  } else {
+    uploading.value = true
+    try {
+      const body = new FormData()
+      body.append('file', file)
+      const res = await $fetch<{ attachment: Attachment }>(`/api/logs/${today}/attachments`, {
+        method: 'POST',
+        body
+      })
+      files.value = [...files.value, res.attachment]
+      toast.add({ title: 'แนบไฟล์แล้ว', color: 'success', icon: 'i-lucide-paperclip' })
+    } catch (e) {
+      const err = e as { data?: { message?: string } }
+      errorMessage.value = err.data?.message ?? 'แนบไฟล์ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง'
+    } finally {
+      uploading.value = false
+    }
+  }
+  picked.value = null
+})
+const fileLabel = (f: Attachment, i: number) =>
+  `${f.mime === 'application/pdf' ? 'PDF' : 'รูป'} ${i + 1} (${(f.sizeBytes / 1024 / 1024).toFixed(1)} MB)`
 
 const fields = [
   { name: 'did', label: 'วันนี้ทำอะไร', required: true, placeholder: 'งานที่ทำ ประชุม หรือสิ่งที่ส่งมอบ' },
@@ -127,6 +185,22 @@ const fields = [
         />
       </UFormField>
 
+      <UFormField label="แท็กสกิล" name="tags" help="เลือกแท็กเดิมหรือพิมพ์แล้วกดสร้างใหม่">
+        <UInputMenu
+          v-model="state.tags"
+          v-model:search-term="tagSearch"
+          :items="tagItems"
+          multiple
+          create-item
+          ignore-filter
+          placeholder="เช่น Vue, SQL, ประชุมลูกค้า"
+          size="xl"
+          class="w-full"
+          :ui="{ base: 'rounded-none' }"
+          @create="addTag"
+        />
+      </UFormField>
+
       <UButton
         type="submit"
         label="บันทึก"
@@ -136,5 +210,28 @@ const fields = [
         class="min-h-12 rounded-none bg-safety font-bold text-[#111] hover:bg-safety/85 active:bg-safety/75"
       />
     </UForm>
+
+    <section class="mt-8 space-y-3" aria-labelledby="files-heading">
+      <h2 id="files-heading" class="text-lg font-bold">ไฟล์แนบ</h2>
+      <p v-if="!savedAt" class="text-sm text-muted">บันทึกวันนี้ก่อน แล้วจึงแนบไฟล์ได้</p>
+      <template v-else>
+        <ul v-if="files.length" class="space-y-1">
+          <li v-for="(f, i) in files" :key="f.id">
+            <ULink :href="`/api/attachments/${f.id}`" external class="underline">
+              {{ fileLabel(f, i) }}
+            </ULink>
+          </li>
+        </ul>
+        <UFileUpload
+          v-model="picked"
+          :accept="ATTACHMENT_ACCEPT"
+          :disabled="uploading"
+          label="เลือกรูปหรือ PDF"
+          description="ไม่เกิน 5 MB ต่อไฟล์"
+          icon="i-lucide-paperclip"
+          class="min-h-28 w-full"
+        />
+      </template>
+    </section>
   </UContainer>
 </template>

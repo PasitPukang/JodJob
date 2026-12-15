@@ -9,8 +9,20 @@ describe('logEntrySchema', () => {
       did: 'ทำหน้า login',
       learned: null,
       problem: null,
-      hours: 8
+      hours: 8,
+      tags: []
     })
+  })
+
+  it('แท็ก: ตัดช่องว่าง ตัดชื่อซ้ำ และจำกัดจำนวนกับความยาว', () => {
+    expect(logEntrySchema.parse({ ...valid, tags: ['  Vue  js ', 'Vue js', 'SQL'] }).tags).toEqual([
+      'Vue js',
+      'SQL'
+    ])
+    expect(logEntrySchema.safeParse({ ...valid, tags: ['  '] }).success).toBe(false)
+    expect(logEntrySchema.safeParse({ ...valid, tags: ['x'.repeat(51)] }).success).toBe(false)
+    const eleven = Array.from({ length: 11 }, (_, i) => `t${i}`)
+    expect(logEntrySchema.safeParse({ ...valid, tags: eleven }).success).toBe(false)
   })
 
   it('ชั่วโมงเกิน 24 หรือไม่มากกว่า 0 ไม่ผ่าน', () => {

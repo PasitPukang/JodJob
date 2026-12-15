@@ -1,6 +1,6 @@
-# API บันทึกรายวัน (LOG-1)
+# API บันทึกรายวัน (LOG-1, LOG-2)
 
-ทุก endpoint ต้องล็อกอินเป็น `student` (`requireRole(event, 'student')`) role อื่นได้ 403
+endpoint `/api/logs/*` ต้องล็อกอินเป็น `student` (`requireRole(event, 'student')`) role อื่นได้ 403
 บันทึกผูกกับนักศึกษาที่ล็อกอินเสมอ (หา `students.id` จาก `user_id`) ไม่รับ id นักศึกษาจาก request
 
 `:date` เป็น `YYYY-MM-DD` ตามเวลาไทย (`Asia/Bangkok`) ต้องเป็นวันที่มีจริงและไม่เกินวันนี้ ไม่งั้นได้ 400
@@ -14,6 +14,8 @@
 | did       | string         | ต้องกรอก ไม่เกิน 5000 ตัวอักษร |
 | learned   | string \| null | ช่องว่างเก็บเป็น null          |
 | problem   | string \| null | ช่องว่างเก็บเป็น null          |
+| tags      | string[]       | ชื่อแท็ก เรียงตามตัวอักษร (LOG-2) |
+| attachments | Attachment[] | `{ id, mime, sizeBytes, createdAt }` (LOG-2) |
 | updatedAt | string         | ISO 8601                   |
 
 ## GET `/api/logs/:date`
@@ -22,8 +24,9 @@
 
 ## PUT `/api/logs/:date`
 
-body `{ did, learned?, problem?, hours }` ตรวจด้วย `logEntrySchema` ใน `shared/schemas/log.ts`
+body `{ did, learned?, problem?, hours, tags? }` ตรวจด้วย `logEntrySchema` ใน `shared/schemas/log.ts`
 สร้างหรือแก้บันทึกของวันนั้น (upsert ตาม unique `student_id, work_date`) ตอบ `200 { entry: LogEntry }`
+`tags` แทนที่แท็กเดิมทั้งชุด (ไม่ส่ง = ไม่มีแท็ก) ไม่เกิน 10 แท็ก ชื่อละไม่เกิน 50 ตัวอักษร ชื่อที่ยังไม่มีสร้างใหม่ในตาราง `tags`
 
 | status | เมื่อไร                                           |
 | ------ | ------------------------------------------------ |
@@ -31,3 +34,27 @@ body `{ did, learned?, problem?, hours }` ตรวจด้วย `logEntrySche
 | 401    | ไม่ได้ล็อกอิน                                       |
 | 403    | ไม่ใช่ role student                                |
 | 404    | บัญชีนี้ยังไม่มีแถวใน `students`                       |
+
+## GET `/api/tags?q=` (LOG-2)
+
+ล็อกอินแล้วทุก role ตอบ `200 { tags: string[] }` แท็กที่ขึ้นต้นด้วย `q` (ไม่สนตัวพิมพ์เล็กใหญ่) ไม่เกิน 10 รายการ เฉพาะแท็กที่ยังมีบันทึกใช้อยู่
+
+## POST `/api/logs/:date/attachments` (LOG-2)
+
+multipart field `file` 1 ไฟล์ ต้องบันทึกของวันนั้นก่อน ตอบ `201 { attachment: Attachment }`
+ระบบตรวจชนิดจาก magic bytes (PNG, JPEG, WebP, PDF) ไม่เชื่อนามสกุลหรือ Content-Type และตั้งชื่อไฟล์ใหม่เป็น uuid ในโฟลเดอร์ `NUXT_UPLOAD_DIR` (ค่าเริ่มต้น `./uploads`)
+
+| status | เมื่อไร                                    |
+| ------ | ----------------------------------------- |
+| 400    | วันที่ผิด หรือไม่ได้ส่งไฟล์                     |
+| 404    | ยังไม่มีบันทึกของวันนั้น หรือยังไม่มีแถว `students` |
+| 409    | แนบครบ 10 ไฟล์ต่อบันทึกแล้ว                  |
+| 403    | request ข้ามเว็บ (`Sec-Fetch-Site` ไม่ใช่ `same-origin`) |
+| 413    | ไฟล์เกิน 5 MB (ไม่มี Content-Length ก็ได้ 413) หรือไฟล์รวมของนักศึกษาเกิน 200 MB |
+| 415    | ไม่ใช่รูปหรือ PDF                            |
+
+## GET `/api/attachments/:id` (LOG-2)
+
+ส่งไฟล์เป็น `Content-Disposition: attachment` พร้อม `X-Content-Type-Options: nosniff`
+เช็กสิทธิ์ด้วย `requireStudentAccess` ของนักศึกษาเจ้าของบันทึก (นักศึกษาเจ้าของ อาจารย์ที่ปรึกษา แอดมิน)
+ไม่มีไฟล์หรือไม่มีสิทธิ์ได้ 403 เหมือนกัน
