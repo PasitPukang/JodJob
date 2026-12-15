@@ -106,7 +106,8 @@ describe.skipIf(!databaseUrl)('LOG-1 บันทึกรายวันกั�
       tags: [`${tag}-vue`]
     })
     expect(second.tags).toEqual([`${tag}-vue`])
-    expect(await searchTags(conn.db, tag.toUpperCase())).toEqual([`${tag}-sql`, `${tag}-vue`])
+    // -sql ไม่มีบันทึกใช้แล้ว จึงไม่แนะนำ
+    expect(await searchTags(conn.db, tag.toUpperCase())).toEqual([`${tag}-vue`])
     expect(await searchTags(conn.db, `${tag}%`)).toEqual([])
   })
 
