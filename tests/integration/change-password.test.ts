@@ -84,6 +84,11 @@ describe.skipIf(!databaseUrl)('AUTH-2 เปลี่ยนรหัสครั
   })
 
   it('รหัสเดิมผิดครบ 5 ครั้ง (รวมกับ login) ล็อกบัญชี', async () => {
+    // เทสต์ก่อนหน้าลอง login ด้วยรหัสเก่า (นับผิดไป 1) จึงรีเซ็ตตัวนับก่อน
+    await conn.db
+      .update(users)
+      .set({ failedAttempts: 0, lockedUntil: null })
+      .where(eq(users.id, userId))
     // ผิดใน login 3 ครั้ง + ผิดใน change-password 1 ครั้ง = 4
     for (let i = 0; i < 3; i++) await login(conn.db, { email, password: 'nope' })
     const body = {
