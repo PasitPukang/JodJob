@@ -56,7 +56,7 @@ jobs:
       DATABASE_URL: postgres://jodjob:ci-test-password@localhost:5432/jodjob
       SEED_PASSWORD: ci-test-seed-password
       ALLOW_SEED: '1'
-      NUXT_SESSION_PASSWORD: ci-test-session-password-0123456789abcdef
+      NUXT_APP_SECRET: ci-test-app-secret-0123456789abcdef
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v7
@@ -68,6 +68,8 @@ jobs:
         run: npm run db:migrate
       - name: Seed
         run: npm run db:seed
+      - name: Integration tests
+        run: npm run test:integration
       - name: Build
         run: npm run build
       - name: Start server and check /api/health
@@ -86,6 +88,17 @@ jobs:
           fi
           cat health.json
           jq -e '.ok == true and .db == true' health.json
+      - name: Smoke test login, me, logout
+        run: |
+          set -e
+          code=$(curl -s -o login.json -w '%{http_code}' -c jar -H 'content-type: application/json' \
+            -d "{\"email\":\"admin@jodjob.test\",\"password\":\"$SEED_PASSWORD\"}" \
+            http://localhost:3000/api/auth/login)
+          test "$code" = 200
+          jq -e '.user.role == "admin" and .redirectTo == "/change-password"' login.json
+          test "$(curl -s -o /dev/null -w '%{http_code}' -b jar http://localhost:3000/api/auth/me)" = 200
+          test "$(curl -s -o /dev/null -w '%{http_code}' -b jar -c jar -X POST http://localhost:3000/api/auth/logout)" = 204
+          test "$(curl -s -o /dev/null -w '%{http_code}' -b jar http://localhost:3000/api/auth/me)" = 401
 
   docker:
     name: docker

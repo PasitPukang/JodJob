@@ -1,2 +1,12 @@
 @import 'tailwindcss';
 @import '@nuxt/ui';
+
+@theme {
+  --font-sans: 'Hanken Grotesk', 'IBM Plex Sans Thai', ui-sans-serif, system-ui, sans-serif;
+  --color-concrete: #d8d8d4;
+  --color-safety: #ffe600;
+}
+
+:root {
+  --ui-radius: 0;
+}
