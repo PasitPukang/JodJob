@@ -24,6 +24,8 @@ export default defineNuxtConfig({
     strict: true
   },
   runtimeConfig: {
+    // โฟลเดอร์ไฟล์แนบ (LOG-2) ตั้งด้วย NUXT_UPLOAD_DIR ว่าง = ./uploads
+    uploadDir: '',
     // session cookie ของ nuxt-auth-utils (sealed ด้วยค่าที่ derive จาก NUXT_APP_SECRET)
     // httpOnly + sameSite lax + secure เป็นค่าเริ่มต้น ถ้าเปิดผ่าน http ที่ไม่ใช่ localhost
     // ให้ตั้ง NUXT_SESSION_COOKIE_SECURE=false (เฉพาะเครื่อง dev เท่านั้น)

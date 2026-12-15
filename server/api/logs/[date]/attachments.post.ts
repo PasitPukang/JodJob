@@ -1,0 +1,53 @@
+import { MAX_ATTACHMENT_BYTES, workDateError } from '../../../../shared/schemas/log'
+import { useDb } from '../../../db'
+import { detectFileType, saveAttachment, uploadRoot } from '../../../services/attachments'
+import { getLogId, getStudentIdForUser } from '../../../services/logs'
+
+// POST /api/logs/:date/attachments (LOG-2) แนบรูปหรือ PDF 1 ไฟล์ (multipart field "file")
+// ต้องบันทึกของวันนั้นก่อนจึงแนบได้ ไฟล์ผูกกับบันทึกของนักศึกษาที่ล็อกอินเสมอ
+export default defineEventHandler(async (event) => {
+  // multipart ส่งข้ามเว็บได้ (เช็ก JSON-only แบบ login ใช้ไม่ได้) จึงรับเฉพาะ request จากหน้าเว็บเดียวกัน
+  const site = getRequestHeader(event, 'sec-fetch-site')
+  if (site && site !== 'same-origin') {
+    throw createError({ statusCode: 403, message: 'ไม่มีสิทธิ์เข้าถึง' })
+  }
+  const user = await requireRole(event, 'student')
+  const workDate = getRouterParam(event, 'date')
+  const dateError = workDateError(workDate)
+  if (dateError) throw createError({ statusCode: 400, message: dateError })
+
+  // ตัดก่อนอ่าน body ทั้งก้อนเข้า memory (เผื่อ header ของ multipart ไว้ 64 KB)
+  const length = Number(getRequestHeader(event, 'content-length'))
+  if (!length || length > MAX_ATTACHMENT_BYTES + 64 * 1024) {
+    throw createError({ statusCode: 413, message: 'ไฟล์ต้องไม่เกิน 5 MB' })
+  }
+
+  const studentId = await getStudentIdForUser(useDb(), user.id)
+  if (!studentId) throw createError({ statusCode: 404, message: 'ยังไม่มีข้อมูลนักศึกษาของบัญชีนี้' })
+  // LOG-4: บันทึกที่ locked_at ไม่ว่างต้องแนบไฟล์ไม่ได้ (409) เหมือน upsertLog
+  const logId = await getLogId(useDb(), studentId, workDate!)
+  if (!logId) throw createError({ statusCode: 404, message: 'กรุณาบันทึกของวันนี้ก่อนแนบไฟล์' })
+
+  const parts = await readMultipartFormData(event).catch(() => undefined)
+  const file = parts?.find((p) => p.name === 'file' && p.filename !== undefined)
+  if (!file || file.data.length === 0) {
+    throw createError({ statusCode: 400, message: 'กรุณาเลือกไฟล์' })
+  }
+  if (file.data.length > MAX_ATTACHMENT_BYTES) {
+    throw createError({ statusCode: 413, message: 'ไฟล์ต้องไม่เกิน 5 MB' })
+  }
+  const type = detectFileType(file.data)
+  if (!type)
+    throw createError({ statusCode: 415, message: 'แนบได้เฉพาะรูป (PNG, JPEG, WebP) หรือ PDF' })
+
+  const root = uploadRoot(useRuntimeConfig(event).uploadDir)
+  const result = await saveAttachment(useDb(), root, logId, file.data, type)
+  if (result.kind === 'too_many') {
+    throw createError({ statusCode: 409, message: 'แนบไฟล์ได้ไม่เกิน 10 ไฟล์ต่อบันทึก' })
+  }
+  if (result.kind === 'quota') {
+    throw createError({ statusCode: 413, message: 'พื้นที่ไฟล์แนบรวมเต็มแล้ว (200 MB)' })
+  }
+  setResponseStatus(event, 201)
+  return { attachment: result.attachment }
+})

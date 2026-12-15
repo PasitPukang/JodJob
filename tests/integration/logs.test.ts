@@ -1,10 +1,22 @@
 // integration test ของ LOG-1 กับ PostgreSQL จริง: รัน `npm run test:integration` (ต้องตั้ง DATABASE_URL)
 import { randomUUID } from 'node:crypto'
+import { mkdtemp, readdir, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createDb } from '../../server/db'
 import { cohorts, logEntries, students, users } from '../../server/db/schema'
-import { getLog, getStudentIdForUser, upsertLog } from '../../server/services/logs'
+import { findAttachment, readAttachment, saveAttachment } from '../../server/services/attachments'
+import { canAccessStudent } from '../../server/services/auth'
+import {
+  getLog,
+  getLogId,
+  getStudentIdForUser,
+  searchTags,
+  upsertLog
+} from '../../server/services/logs'
+import type { AuthUser } from '../../shared/schemas/auth'
 
 const databaseUrl = process.env.DATABASE_URL
 
@@ -53,13 +65,15 @@ describe.skipIf(!databaseUrl)('LOG-1 บันทึกรายวันกั�
       did: 'รอบแรก',
       learned: null,
       problem: null,
-      hours: 4
+      hours: 4,
+      tags: []
     })
     const second = await upsertLog(conn.db, studentId, day, {
       did: 'รอบสอง',
       learned: 'Drizzle',
       problem: null,
-      hours: 7.5
+      hours: 7.5,
+      tags: []
     })
     expect(second).toMatchObject({ workDate: day, did: 'รอบสอง', learned: 'Drizzle', hours: 7.5 })
     const rows = await conn.db.select().from(logEntries).where(eq(logEntries.studentId, studentId))
@@ -73,8 +87,62 @@ describe.skipIf(!databaseUrl)('LOG-1 บันทึกรายวันกั�
         did: 'x',
         learned: null,
         problem: null,
-        hours: 25
+        hours: 25,
+        tags: []
       })
     ).rejects.toThrow()
+  })
+
+  it('แท็ก (LOG-2): สร้างแท็กใหม่ ใช้แท็กเดิมซ้ำ และส่งชุดใหม่แทนที่ชุดเดิม', async () => {
+    const tag = `it-${randomUUID().slice(0, 8)}`
+    const base = { did: 'แท็ก', learned: null, problem: null, hours: 8 }
+    const first = await upsertLog(conn.db, studentId, '2026-12-03', {
+      ...base,
+      tags: [`${tag}-vue`, `${tag}-sql`]
+    })
+    expect(first.tags).toEqual([`${tag}-sql`, `${tag}-vue`])
+    const second = await upsertLog(conn.db, studentId, '2026-12-03', {
+      ...base,
+      tags: [`${tag}-vue`]
+    })
+    expect(second.tags).toEqual([`${tag}-vue`])
+    // -sql ไม่มีบันทึกใช้แล้ว จึงไม่แนะนำ
+    expect(await searchTags(conn.db, tag.toUpperCase())).toEqual([`${tag}-vue`])
+    expect(await searchTags(conn.db, `${tag}%`)).toEqual([])
+  })
+
+  it('ไฟล์แนบ (LOG-2): เก็บด้วยชื่อ uuid อ่านกลับได้ และเช็กสิทธิ์ตามเจ้าของบันทึก', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'jodjob-uploads-'))
+    try {
+      const logId = (await getLogId(conn.db, studentId, day))!
+      const pdf = new TextEncoder().encode('%PDF-1.7\n')
+      const saved = await saveAttachment(conn.db, root, logId, pdf, {
+        mime: 'application/pdf',
+        ext: 'pdf'
+      })
+      if (saved.kind !== 'ok') throw new Error('save failed')
+      expect(saved.attachment).toMatchObject({ mime: 'application/pdf', sizeBytes: pdf.length })
+      expect((await getLog(conn.db, studentId, day))?.attachments).toHaveLength(1)
+
+      const row = (await findAttachment(conn.db, saved.attachment.id))!
+      expect(row.filePath).toMatch(/^[0-9a-f-]{36}\.pdf$/)
+      expect(await readdir(root)).toEqual([row.filePath])
+      expect(await readAttachment(root, row.filePath)).toEqual(Buffer.from(pdf))
+
+      const owner: AuthUser = {
+        id: userId,
+        email: '',
+        name: '',
+        role: 'student',
+        mustChangePassword: false
+      }
+      expect(await canAccessStudent(conn.db, owner, row.studentId)).toBe(true)
+      expect(await canAccessStudent(conn.db, { ...owner, id: randomUUID() }, row.studentId)).toBe(
+        false
+      )
+      expect(await findAttachment(conn.db, randomUUID())).toBeNull()
+    } finally {
+      await rm(root, { recursive: true, force: true })
+    }
   })
 })

@@ -19,6 +19,15 @@ const optionalText = z
   .optional()
   .transform((v) => v || null)
 
+// แท็กสกิล (LOG-2): ตัดช่องว่างซ้ำ ยาวไม่เกิน varchar(50) ของตาราง tags
+export const MAX_TAGS = 10
+export const tagNameSchema = z
+  .string()
+  .transform((v) => v.trim().replace(/\s+/g, ' '))
+  .pipe(
+    z.string().min(1, { error: 'ชื่อแท็กว่างไม่ได้' }).max(50, { error: 'ชื่อแท็กยาวได้ไม่เกิน 50 ตัวอักษร' })
+  )
+
 export const logEntrySchema = z.object({
   did: z
     .string({ error: 'กรุณากรอกว่าวันนี้ทำอะไร' })
@@ -32,7 +41,13 @@ export const logEntrySchema = z.object({
     .gt(0, { error: 'ชั่วโมงต้องมากกว่า 0' })
     .max(24, { error: 'ชั่วโมงต้องไม่เกิน 24' })
     // numeric(4,2) ปัดทศนิยม จึงบังคับทีละ 15 นาที กันค่าอย่าง 0.001 กลายเป็น 0
-    .multipleOf(0.25, { error: 'ชั่วโมงต้องเป็นทีละ 0.25 (15 นาที)' })
+    .multipleOf(0.25, { error: 'ชั่วโมงต้องเป็นทีละ 0.25 (15 นาที)' }),
+  // ไม่ส่งมา = ไม่มีแท็ก ชื่อซ้ำตัดออก
+  tags: z
+    .array(tagNameSchema)
+    .max(MAX_TAGS, { error: `ติดแท็กได้ไม่เกิน ${MAX_TAGS} แท็ก` })
+    .default([])
+    .transform((v) => [...new Set(v)])
 })
 
 export type LogEntryInput = z.input<typeof logEntrySchema>
@@ -44,7 +59,23 @@ export interface LogEntry {
   did: string
   learned: string | null
   problem: string | null
+  tags: string[]
+  attachments: Attachment[]
   updatedAt: string
+}
+
+// ไฟล์แนบ (LOG-2) รูปหรือ PDF ไม่เกิน 5 MB ดาวน์โหลดผ่าน /api/attachments/:id
+export const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024
+export const MAX_ATTACHMENTS_PER_LOG = 10
+// โควตารวมต่อนักศึกษา กันสร้างบันทึกย้อนหลังหลายวันแล้วอัปโหลดจนดิสก์เต็ม
+export const MAX_ATTACHMENT_BYTES_PER_STUDENT = 200 * 1024 * 1024
+export const ATTACHMENT_ACCEPT = 'image/png,image/jpeg,image/webp,application/pdf'
+
+export interface Attachment {
+  id: string
+  mime: string
+  sizeBytes: number
+  createdAt: string
 }
 
 export interface LogResponse {
