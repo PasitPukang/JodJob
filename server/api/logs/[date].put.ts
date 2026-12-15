@@ -1,4 +1,10 @@
-import { logEntrySchema, workDateError, type LogResponse } from '../../../shared/schemas/log'
+import {
+  LOCKED_MESSAGE,
+  isLocked,
+  logEntrySchema,
+  workDateError,
+  type LogResponse
+} from '../../../shared/schemas/log'
 import { useDb } from '../../db'
 import { getStudentIdForUser, upsertLog } from '../../services/logs'
 
@@ -9,6 +15,7 @@ export default defineEventHandler(async (event): Promise<LogResponse> => {
   const workDate = getRouterParam(event, 'date')
   const error = workDateError(workDate)
   if (error) throw createError({ statusCode: 400, message: error })
+  if (isLocked(workDate!, null)) throw createError({ statusCode: 403, message: LOCKED_MESSAGE })
 
   const parsed = logEntrySchema.safeParse(await readBody(event).catch(() => undefined))
   if (!parsed.success) {
@@ -21,5 +28,7 @@ export default defineEventHandler(async (event): Promise<LogResponse> => {
 
   const studentId = await getStudentIdForUser(useDb(), user.id)
   if (!studentId) throw createError({ statusCode: 404, message: 'ยังไม่มีข้อมูลนักศึกษาของบัญชีนี้' })
-  return { entry: await upsertLog(useDb(), studentId, workDate!, parsed.data) }
+  const entry = await upsertLog(useDb(), studentId, workDate!, parsed.data)
+  if (entry === 'locked') throw createError({ statusCode: 403, message: LOCKED_MESSAGE })
+  return { entry }
 })

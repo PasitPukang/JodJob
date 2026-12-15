@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   ATTACHMENT_ACCEPT,
+  LOCKED_MESSAGE,
   MAX_ATTACHMENT_BYTES,
   logEntrySchema,
   type Attachment,
@@ -30,6 +31,7 @@ const state = reactive<LogEntryInput & { tags: string[] }>({
   tags: []
 })
 const files = ref<Attachment[]>([])
+const locked = ref(false)
 const saving = ref(false)
 const errorMessage = ref('')
 const savedAt = ref('')
@@ -53,6 +55,7 @@ watchEffect(() => {
     tags: [...entry.tags]
   })
   files.value = entry.attachments
+  locked.value = entry.locked
   savedAt.value = entry.updatedAt
 })
 
@@ -69,6 +72,7 @@ async function onSubmit(event: FormSubmitEvent<LogEntryBody>) {
     toast.add({ title: 'บันทึกแล้ว', color: 'success', icon: 'i-lucide-check' })
   } catch (e) {
     const err = e as { data?: { message?: string } }
+    if (err.data?.message === LOCKED_MESSAGE) locked.value = true
     errorMessage.value = err.data?.message ?? 'บันทึกไม่สำเร็จ กรุณาลองใหม่อีกครั้ง'
   } finally {
     saving.value = false
@@ -154,7 +158,13 @@ const fields = [
       role="alert"
     />
 
-    <UForm :schema="logEntrySchema" :state="state" class="space-y-5" @submit="onSubmit">
+    <UForm
+      :schema="logEntrySchema"
+      :state="state"
+      :disabled="locked"
+      class="space-y-5"
+      @submit="onSubmit"
+    >
       <UFormField
         v-for="f in fields"
         :key="f.name"
@@ -201,7 +211,16 @@ const fields = [
         />
       </UFormField>
 
+      <p
+        v-if="locked"
+        class="flex min-h-12 items-center justify-center gap-2 bg-elevated font-bold"
+        role="status"
+      >
+        <UIcon name="i-lucide-lock" class="size-5" />
+        บันทึกถูกล็อก แก้ไขไม่ได้
+      </p>
       <UButton
+        v-else
         type="submit"
         label="บันทึก"
         block
@@ -223,6 +242,7 @@ const fields = [
           </li>
         </ul>
         <UFileUpload
+          v-if="!locked"
           v-model="picked"
           :accept="ATTACHMENT_ACCEPT"
           :disabled="uploading"

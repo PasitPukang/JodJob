@@ -1,4 +1,4 @@
-# API บันทึกรายวัน (LOG-1, LOG-2)
+# API บันทึกรายวัน (LOG-1 ถึง LOG-4)
 
 endpoint `/api/logs/*` ต้องล็อกอินเป็น `student` (`requireRole(event, 'student')`) role อื่นได้ 403
 บันทึกผูกกับนักศึกษาที่ล็อกอินเสมอ (หา `students.id` จาก `user_id`) ไม่รับ id นักศึกษาจาก request
@@ -16,6 +16,7 @@ endpoint `/api/logs/*` ต้องล็อกอินเป็น `student` (
 | problem   | string \| null | ช่องว่างเก็บเป็น null          |
 | tags      | string[]       | ชื่อแท็ก เรียงตามตัวอักษร (LOG-2) |
 | attachments | Attachment[] | `{ id, mime, sizeBytes, createdAt }` (LOG-2) |
+| locked    | boolean        | แก้ไม่ได้แล้ว (LOG-4)          |
 | updatedAt | string         | ISO 8601                   |
 
 ## GET `/api/logs/:date`
@@ -32,7 +33,7 @@ body `{ did, learned?, problem?, hours, tags? }` ตรวจด้วย `logEn
 | ------ | ------------------------------------------------ |
 | 400    | วันที่ผิด, วันในอนาคต หรือ body ไม่ผ่าน Zod (`data.issues`) |
 | 401    | ไม่ได้ล็อกอิน                                       |
-| 403    | ไม่ใช่ role student                                |
+| 403    | ไม่ใช่ role student หรือบันทึกถูกล็อก (LOG-4)         |
 | 404    | บัญชีนี้ยังไม่มีแถวใน `students`                       |
 
 ## GET `/api/tags?q=` (LOG-2)
@@ -48,6 +49,7 @@ multipart field `file` 1 ไฟล์ ต้องบันทึกของว
 | ------ | ----------------------------------------- |
 | 400    | วันที่ผิด หรือไม่ได้ส่งไฟล์                     |
 | 404    | ยังไม่มีบันทึกของวันนั้น หรือยังไม่มีแถว `students` |
+| 403    | บันทึกถูกล็อก (LOG-4)                         |
 | 409    | แนบครบ 10 ไฟล์ต่อบันทึกแล้ว                  |
 | 403    | request ข้ามเว็บ (`Sec-Fetch-Site` ไม่ใช่ `same-origin`) |
 | 413    | ไฟล์เกิน 5 MB (ไม่มี Content-Length ก็ได้ 413) หรือไฟล์รวมของนักศึกษาเกิน 200 MB |
@@ -71,3 +73,9 @@ multipart field `file` 1 ไฟล์ ต้องบันทึกของว
 | workdays   | number                     | จำนวนวันจันทร์–ศุกร์ในช่วง (ยังไม่ตัดวันหยุดนักขัตฤกษ์)     |
 | logged     | `{ date, hours }[]`        | บันทึกทุกวัน เรียงตามวันที่                             |
 | missing    | string[]                   | วันทำงานในช่วงที่ยังไม่มีบันทึก (หน้าปฏิทินแสดงสีแดง)       |
+
+## การล็อกบันทึก (LOG-4)
+
+`isLocked(workDate, lockedAt)` ใน `shared/schemas/log.ts` ใช้ร่วมกันทั้งหน้าเว็บและ API
+บันทึกล็อกเมื่อ `work_date` เก่ากว่าวันนี้ (เวลาไทย) เกิน 7 วัน หรือ `locked_at` ไม่ว่าง (เช่นเล่มอนุมัติแล้วใน RPT-3)
+PUT และอัปโหลดไฟล์แนบของบันทึกที่ล็อกได้ `403 { message: 'บันทึกถูกล็อก แก้ไขไม่ได้' }`

@@ -10,6 +10,20 @@ export function todayInBangkok(now: Date = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: LOG_TIME_ZONE }).format(now)
 }
 
+// ล็อกบันทึก (LOG-4): เก่ากว่า 7 วันนับจากวันนี้ (เวลาไทย) หรือ locked_at ไม่ว่าง (เช่นเล่มอนุมัติแล้ว) แก้ไม่ได้
+export const LOCK_AFTER_DAYS = 7
+export const LOCKED_MESSAGE = 'บันทึกถูกล็อก แก้ไขไม่ได้'
+
+export function isLocked(
+  workDate: string,
+  lockedAt: Date | string | null,
+  today: string = todayInBangkok()
+): boolean {
+  if (lockedAt) return true
+  const days = (Date.parse(`${today}T00:00:00Z`) - Date.parse(`${workDate}T00:00:00Z`)) / 86_400_000
+  return days > LOCK_AFTER_DAYS
+}
+
 export const workDateSchema = z.iso.date({ error: 'วันที่ไม่ถูกต้อง' })
 
 const optionalText = z
@@ -61,6 +75,7 @@ export interface LogEntry {
   problem: string | null
   tags: string[]
   attachments: Attachment[]
+  locked: boolean
   updatedAt: string
 }
 

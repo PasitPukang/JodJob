@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { mkdtemp, readdir, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createDb } from '../../server/db'
 import { cohorts, logEntries, students, users } from '../../server/db/schema'
@@ -101,12 +101,12 @@ describe.skipIf(!databaseUrl)('LOG-1 บันทึกรายวันกั�
       ...base,
       tags: [`${tag}-vue`, `${tag}-sql`]
     })
-    expect(first.tags).toEqual([`${tag}-sql`, `${tag}-vue`])
+    expect(first).toMatchObject({ tags: [`${tag}-sql`, `${tag}-vue`] })
     const second = await upsertLog(conn.db, studentId, '2026-12-03', {
       ...base,
       tags: [`${tag}-vue`]
     })
-    expect(second.tags).toEqual([`${tag}-vue`])
+    expect(second).toMatchObject({ tags: [`${tag}-vue`] })
     // -sql ไม่มีบันทึกใช้แล้ว จึงไม่แนะนำ
     expect(await searchTags(conn.db, tag.toUpperCase())).toEqual([`${tag}-vue`])
     expect(await searchTags(conn.db, `${tag}%`)).toEqual([])
@@ -115,7 +115,7 @@ describe.skipIf(!databaseUrl)('LOG-1 บันทึกรายวันกั�
   it('ไฟล์แนบ (LOG-2): เก็บด้วยชื่อ uuid อ่านกลับได้ และเช็กสิทธิ์ตามเจ้าของบันทึก', async () => {
     const root = await mkdtemp(join(tmpdir(), 'jodjob-uploads-'))
     try {
-      const logId = (await getLogId(conn.db, studentId, day))!
+      const logId = (await getLogId(conn.db, studentId, day))!.id
       const pdf = new TextEncoder().encode('%PDF-1.7\n')
       const saved = await saveAttachment(conn.db, root, logId, pdf, {
         mime: 'application/pdf',
@@ -158,5 +158,17 @@ describe.skipIf(!databaseUrl)('LOG-1 บันทึกรายวันกั�
     expect(summary.missing).toContain('2026-12-02')
     expect(summary.missing).toHaveLength(25 - 2)
     expect(await getSummary(conn.db, randomUUID(), '2026-12-04')).toBeNull()
+  })
+
+  it('ล็อกบันทึก (LOG-4): แถวที่ locked_at ไม่ว่าง upsert ไม่แก้ และคืน locked', async () => {
+    const date = '2026-12-07'
+    const base = { did: 'ก่อนล็อก', learned: null, problem: null, hours: 8, tags: [] }
+    await upsertLog(conn.db, studentId, date, base)
+    await conn.db
+      .update(logEntries)
+      .set({ lockedAt: new Date() })
+      .where(and(eq(logEntries.studentId, studentId), eq(logEntries.workDate, date)))
+    expect(await upsertLog(conn.db, studentId, date, { ...base, did: 'แก้หลังล็อก' })).toBe('locked')
+    expect(await getLog(conn.db, studentId, date)).toMatchObject({ did: 'ก่อนล็อก', locked: true })
   })
 })

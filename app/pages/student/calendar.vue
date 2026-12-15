@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { todayInBangkok, type LogSummary } from '#shared/schemas/log'
+import { isLocked, todayInBangkok, type LogSummary } from '#shared/schemas/log'
 
 useHead({ title: 'ปฏิทินบันทึก | JodJob' })
 
@@ -113,6 +113,12 @@ const weekdays = ['จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.', 'อา.']
           >
             <span>{{ c.day }}</span>
             <span v-if="c.hours !== undefined" class="text-xs">{{ c.hours }} ชม.</span>
+            <UIcon
+              v-if="c.state === 'logged' && isLocked(c.date, null, today)"
+              name="i-lucide-lock"
+              class="size-3 text-muted"
+              aria-hidden="true"
+            />
           </div>
         </li>
       </ol>
