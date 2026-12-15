@@ -1,4 +1,9 @@
-import { MAX_ATTACHMENT_BYTES, workDateError } from '../../../../shared/schemas/log'
+import {
+  LOCKED_MESSAGE,
+  MAX_ATTACHMENT_BYTES,
+  isLocked,
+  workDateError
+} from '../../../../shared/schemas/log'
 import { useDb } from '../../../db'
 import { detectFileType, saveAttachment, uploadRoot } from '../../../services/attachments'
 import { getLogId, getStudentIdForUser } from '../../../services/logs'
@@ -24,9 +29,11 @@ export default defineEventHandler(async (event) => {
 
   const studentId = await getStudentIdForUser(useDb(), user.id)
   if (!studentId) throw createError({ statusCode: 404, message: 'ยังไม่มีข้อมูลนักศึกษาของบัญชีนี้' })
-  // LOG-4: บันทึกที่ locked_at ไม่ว่างต้องแนบไฟล์ไม่ได้ (409) เหมือน upsertLog
-  const logId = await getLogId(useDb(), studentId, workDate!)
-  if (!logId) throw createError({ statusCode: 404, message: 'กรุณาบันทึกของวันนี้ก่อนแนบไฟล์' })
+  const log = await getLogId(useDb(), studentId, workDate!)
+  if (!log) throw createError({ statusCode: 404, message: 'กรุณาบันทึกของวันนี้ก่อนแนบไฟล์' })
+  if (isLocked(workDate!, log.lockedAt)) {
+    throw createError({ statusCode: 403, message: LOCKED_MESSAGE })
+  }
 
   const parts = await readMultipartFormData(event).catch(() => undefined)
   const file = parts?.find((p) => p.name === 'file' && p.filename !== undefined)
@@ -41,7 +48,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 415, message: 'แนบได้เฉพาะรูป (PNG, JPEG, WebP) หรือ PDF' })
 
   const root = uploadRoot(useRuntimeConfig(event).uploadDir)
-  const result = await saveAttachment(useDb(), root, logId, file.data, type)
+  const result = await saveAttachment(useDb(), root, log.id, file.data, type)
   if (result.kind === 'too_many') {
     throw createError({ statusCode: 409, message: 'แนบไฟล์ได้ไม่เกิน 10 ไฟล์ต่อบันทึก' })
   }

@@ -1,8 +1,13 @@
 // บันทึกรายวัน (LOG-1, LOG-2) รับ db เป็นพารามิเตอร์เพื่อให้ test กับฐานข้อมูลจริงได้
-import { and, asc, eq, exists, ilike, inArray, sql } from 'drizzle-orm'
+import { and, asc, eq, exists, ilike, inArray, isNull, sql } from 'drizzle-orm'
 import type { Db } from '../db'
 import { attachments, logEntries, logEntryTags, students, tags } from '../db/schema'
-import type { Attachment, LogEntry, LogEntryBody } from '../../shared/schemas/log'
+import {
+  isLocked,
+  type Attachment,
+  type LogEntry,
+  type LogEntryBody
+} from '../../shared/schemas/log'
 
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 
@@ -17,10 +22,10 @@ export async function getStudentIdForUser(db: Db, userId: string): Promise<strin
 
 export async function getLogId(db: Db, studentId: string, workDate: string) {
   const [row] = await db
-    .select({ id: logEntries.id })
+    .select({ id: logEntries.id, lockedAt: logEntries.lockedAt })
     .from(logEntries)
     .where(and(eq(logEntries.studentId, studentId), eq(logEntries.workDate, workDate)))
-  return row?.id ?? null
+  return row ?? null
 }
 
 async function toLogEntry(db: Db | Tx, row: typeof logEntries.$inferSelect): Promise<LogEntry> {
@@ -43,6 +48,7 @@ async function toLogEntry(db: Db | Tx, row: typeof logEntries.$inferSelect): Pro
     problem: row.problem,
     tags: tagRows.map((t) => t.name),
     attachments: fileRows.map(toAttachment),
+    locked: isLocked(row.workDate, row.lockedAt),
     updatedAt: row.updatedAt.toISOString()
   }
 }
@@ -70,13 +76,14 @@ export async function getLog(
 
 // วันละ 1 บันทึก: ชน unique (student_id, work_date) แล้วแก้แถวเดิมแทน
 // แท็กที่ส่งมาแทนที่ของเดิมทั้งชุด ชื่อที่ยังไม่มีสร้างใหม่ในตาราง tags (ใช้ร่วมกันทุกคน)
-// LOG-4: ต้องกันแถวที่ locked_at ไม่ว่างที่นี่ด้วย (where ใน onConflictDoUpdate) ไม่งั้น PUT ตรงๆ แก้บันทึกที่ล็อกได้
+// แถวที่ locked_at ไม่ว่างไม่ถูกแก้ (where ใน onConflictDoUpdate กันแข่งกับคนตั้ง lock) คืน 'locked'
+// วันเก่าเกิน 7 วัน route ตรวจด้วย isLocked() ก่อนเรียก
 export async function upsertLog(
   db: Db,
   studentId: string,
   workDate: string,
   input: LogEntryBody
-): Promise<LogEntry> {
+): Promise<LogEntry | 'locked'> {
   const values = {
     hours: input.hours,
     did: input.did,
@@ -89,9 +96,11 @@ export async function upsertLog(
       .values({ studentId, workDate, ...values })
       .onConflictDoUpdate({
         target: [logEntries.studentId, logEntries.workDate],
-        set: { ...values, updatedAt: sql`now()` }
+        set: { ...values, updatedAt: sql`now()` },
+        where: isNull(logEntries.lockedAt)
       })
       .returning()
+    if (!row) return 'locked'
     await tx.delete(logEntryTags).where(eq(logEntryTags.logEntryId, row!.id))
     if (input.tags.length > 0) {
       await tx
