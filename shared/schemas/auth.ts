@@ -21,6 +21,36 @@ export const loginSchema = z.object({
 export type LoginInput = z.input<typeof loginSchema>
 export type LoginBody = z.output<typeof loginSchema>
 
+// เปลี่ยนรหัสผ่าน (AUTH-2) ใช้ทั้งหน้า /change-password และ server
+export const PASSWORD_MIN_LENGTH = 8
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z
+      .string({ error: 'กรุณากรอกรหัสผ่านเดิม' })
+      .min(1, { error: 'กรุณากรอกรหัสผ่านเดิม' })
+      .max(200, { error: 'รหัสผ่านยาวเกินไป' }),
+    newPassword: z
+      .string({ error: 'กรุณากรอกรหัสผ่านใหม่' })
+      .min(PASSWORD_MIN_LENGTH, { error: `รหัสผ่านใหม่ต้องมีอย่างน้อย ${PASSWORD_MIN_LENGTH} ตัว` })
+      .max(200, { error: 'รหัสผ่านยาวเกินไป' }),
+    confirmPassword: z.string({ error: 'กรุณายืนยันรหัสผ่านใหม่' })
+  })
+  .refine((v) => v.newPassword !== v.currentPassword, {
+    path: ['newPassword'],
+    error: 'รหัสผ่านใหม่ต้องไม่ซ้ำรหัสเดิม'
+  })
+  .refine((v) => v.confirmPassword === v.newPassword, {
+    path: ['confirmPassword'],
+    error: 'รหัสผ่านยืนยันไม่ตรงกัน'
+  })
+
+export type ChangePasswordInput = z.input<typeof changePasswordSchema>
+export type ChangePasswordBody = z.output<typeof changePasswordSchema>
+
+export const WRONG_CURRENT_PASSWORD_MESSAGE = 'รหัสผ่านเดิมไม่ถูกต้อง'
+export const MUST_CHANGE_PASSWORD_MESSAGE = 'กรุณาเปลี่ยนรหัสผ่านก่อนใช้งาน'
+
 // ข้อมูลผู้ใช้ที่ API ส่งกลับและเก็บใน session (ห้ามใส่ข้อมูลลับ)
 export interface AuthUser {
   id: string
@@ -33,6 +63,11 @@ export interface AuthUser {
 export type LoginRedirect = '/student' | '/advisor' | '/admin' | '/change-password'
 
 export interface LoginResponse {
+  user: AuthUser
+  redirectTo: LoginRedirect
+}
+
+export interface ChangePasswordResponse {
   user: AuthUser
   redirectTo: LoginRedirect
 }

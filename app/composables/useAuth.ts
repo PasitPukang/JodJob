@@ -1,4 +1,4 @@
-import type { LoginInput } from '#shared/schemas/auth'
+import type { ChangePasswordInput, LoginInput } from '#shared/schemas/auth'
 
 export interface AuthUser {
   id: string
@@ -54,6 +54,24 @@ export function useAuth() {
     }
   }
 
+  async function changePassword(input: ChangePasswordInput): Promise<LoginResponse> {
+    try {
+      const res = await $fetch<LoginResponse>('/api/auth/change-password', {
+        method: 'POST',
+        body: input
+      })
+      user.value = res.user
+      // ให้ useUserSession (ที่ middleware ใช้) เห็นว่าปลด flag แล้ว
+      await useUserSession().fetch()
+      return res
+    } catch (e) {
+      const err = e as { data?: ApiErrorData }
+      throw new Error(err.data?.message ?? 'เปลี่ยนรหัสผ่านไม่สำเร็จ กรุณาลองใหม่อีกครั้ง', {
+        cause: e
+      })
+    }
+  }
+
   async function logout() {
     try {
       await $fetch('/api/auth/logout', { method: 'POST' })
@@ -63,5 +81,5 @@ export function useAuth() {
     }
   }
 
-  return { user, fetchMe, login, logout }
+  return { user, fetchMe, login, changePassword, logout }
 }

@@ -5,7 +5,13 @@ import { and, eq, gt } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Db } from '../db'
 import { sessions, students, users } from '../db/schema'
-import type { AuthUser, LoginBody, LoginRedirect, Role } from '../../shared/schemas/auth'
+import type {
+  AuthUser,
+  ChangePasswordBody,
+  LoginBody,
+  LoginRedirect,
+  Role
+} from '../../shared/schemas/auth'
 import { recordAudit } from './audit'
 import { LOCK_MINUTES, MAX_FAILED_ATTEMPTS, SESSION_MAX_AGE_SECONDS } from './auth-config'
 
@@ -220,11 +226,103 @@ export function isJsonContentType(contentType: string | undefined | null): boole
   return (contentType ?? '').split(';')[0]!.trim().toLowerCase() === 'application/json'
 }
 
-// ตรวจ role ของผู้ใช้ คืนสถานะ HTTP ที่ควรตอบ (null = ผ่าน)
-export function roleCheck(user: AuthUser | null, roles: readonly Role[]): 401 | 403 | null {
+// ตรวจผู้ใช้ คืนสถานะที่ควรตอบ (null = ผ่าน)
+// 'must_change_password' = ยังไม่เปลี่ยนรหัสครั้งแรก (AUTH-2) ใช้งานได้เฉพาะ API ที่ส่ง allowMustChange
+export function roleCheck(
+  user: AuthUser | null,
+  roles: readonly Role[],
+  allowMustChange = false
+): 401 | 403 | 'must_change_password' | null {
   if (!user) return 401
+  if (user.mustChangePassword && !allowMustChange) return 'must_change_password'
   if (roles.length > 0 && !roles.includes(user.role)) return 403
   return null
+}
+
+export type ChangePasswordResult =
+  | { kind: 'ok'; user: AuthUser; sessionId: string }
+  | { kind: 'invalid' }
+  | { kind: 'locked'; retryAfterMinutes: number }
+
+// เปลี่ยนรหัส (AUTH-2): ตรวจรหัสเดิม hash ใหม่ ปลด must_change_password
+// รหัสเดิมผิดนับรวมกับ failed_attempts ของ login (ครบ 5 ครั้งล็อก) กันคนถือ cookie เดารหัส
+// สำเร็จแล้วลบทุก session ของผู้ใช้และออก session ใหม่ (หมุน id กัน cookie เก่าที่หลุดไป)
+// newPassword ไม่ซ้ำ currentPassword ตรวจแล้วใน changePasswordSchema และ currentPassword ถูก verify ที่นี่
+export async function changePassword(
+  db: Db,
+  userId: string,
+  input: ChangePasswordBody,
+  { ip = null, now = new Date() }: LoginContext = {}
+): Promise<ChangePasswordResult> {
+  return db.transaction(async (tx) => {
+    const [row] = await tx.select().from(users).where(eq(users.id, userId)).for('update')
+    if (!row) return { kind: 'invalid' }
+    const target = { actorId: userId, targetType: 'user', targetId: userId }
+
+    if (isLocked(row.lockedUntil, now)) {
+      await recordAudit(
+        tx,
+        'password_change_failed',
+        { ...target, detail: { reason: 'locked' } },
+        ip
+      )
+      return { kind: 'locked', retryAfterMinutes: retryAfterMinutes(row.lockedUntil!, now) }
+    }
+
+    if (!(await safeVerify(row.passwordHash, input.currentPassword))) {
+      const next = nextFailedState(row.failedAttempts, now)
+      await tx
+        .update(users)
+        .set({ failedAttempts: next.failedAttempts, lockedUntil: next.lockedUntil })
+        .where(eq(users.id, userId))
+      await recordAudit(
+        tx,
+        'password_change_failed',
+        { ...target, detail: { reason: 'wrong_password' } },
+        ip
+      )
+      if (next.locked) {
+        await recordAudit(
+          tx,
+          'account_locked',
+          {
+            ...target,
+            detail: { minutes: LOCK_MINUTES, lockedUntil: next.lockedUntil!.toISOString() }
+          },
+          ip
+        )
+        return { kind: 'locked', retryAfterMinutes: LOCK_MINUTES }
+      }
+      return { kind: 'invalid' }
+    }
+
+    const [updated] = await tx
+      .update(users)
+      .set({
+        passwordHash: await hash(input.newPassword),
+        mustChangePassword: false,
+        failedAttempts: 0,
+        lockedUntil: null
+      })
+      .where(eq(users.id, userId))
+      .returning()
+    await tx.delete(sessions).where(eq(sessions.userId, userId))
+    const [session] = await tx
+      .insert(sessions)
+      .values({
+        userId,
+        expiresAt: new Date(now.getTime() + SESSION_MAX_AGE_SECONDS * 1000),
+        ip: ip ? ip.slice(0, 45) : null
+      })
+      .returning({ id: sessions.id })
+    await recordAudit(
+      tx,
+      'password_changed',
+      { ...target, detail: { firstChange: row.mustChangePassword } },
+      ip
+    )
+    return { kind: 'ok', user: toAuthUser(updated!), sessionId: session!.id }
+  })
 }
 
 // ---------- สิทธิ์ระดับข้อมูลนักศึกษา (AUTH-3) ----------

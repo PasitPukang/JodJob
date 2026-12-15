@@ -150,4 +150,10 @@ describe('roleCheck', () => {
     expect(roleCheck(user, ['student'])).toBeNull()
     expect(roleCheck(user, [])).toBeNull()
   })
+  it('ยังไม่เปลี่ยนรหัสครั้งแรก ใช้ได้เฉพาะ API ที่อนุญาต', () => {
+    const fresh = { ...user, mustChangePassword: true }
+    expect(roleCheck(fresh, [])).toBe('must_change_password')
+    expect(roleCheck(fresh, ['student'])).toBe('must_change_password')
+    expect(roleCheck(fresh, [], true)).toBeNull()
+  })
 })
