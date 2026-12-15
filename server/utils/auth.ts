@@ -1,7 +1,7 @@
 import type { H3Event } from 'h3'
 import type { AuthUser, Role } from '../../shared/schemas/auth'
 import { useDb } from '../db'
-import { getSessionUser, roleCheck } from '../services/auth'
+import { canAccessStudent, getSessionUser, roleCheck } from '../services/auth'
 
 // ผู้ใช้ปัจจุบันจาก cookie + ตรวจแถว sessions ในฐานข้อมูลทุกครั้ง
 // (requireUserSession ของ nuxt-auth-utils ตรวจแค่ cookie จึงห้ามใช้แทน)
@@ -12,7 +12,7 @@ export async function getCurrentUser(event: H3Event): Promise<AuthUser | null> {
 }
 
 // ทุก API ที่ต้องล็อกอินเรียกตัวนี้ ไม่ส่ง roles = แค่ต้องล็อกอิน
-// AUTH-3 จะเพิ่ม canAccessStudent สำหรับสิทธิ์ระดับข้อมูล
+// API ที่อ่าน/แก้ข้อมูลของนักศึกษาคนใดคนหนึ่ง ใช้ requireStudentAccess แทน (AUTH-3)
 export async function requireRole(event: H3Event, ...roles: Role[]): Promise<AuthUser> {
   const user = await getCurrentUser(event)
   const status = roleCheck(user, roles)
@@ -24,4 +24,14 @@ export async function requireRole(event: H3Event, ...roles: Role[]): Promise<Aut
     throw createError({ statusCode: 403, message: 'ไม่มีสิทธิ์เข้าถึง' })
   }
   return user!
+}
+
+// ล็อกอินแล้ว และมีสิทธิ์ดูข้อมูลของนักศึกษาคนนี้ (studentId = students.id) ไม่งั้น 403
+// route ต้อง query ด้วย studentId ตัวนี้เท่านั้น และ API ที่เขียนข้อมูลต้องจำกัด role เพิ่ม (อาจารย์ผ่าน guard นี้ด้วย)
+export async function requireStudentAccess(event: H3Event, studentId: string): Promise<AuthUser> {
+  const user = await requireRole(event)
+  if (!(await canAccessStudent(useDb(), user, studentId))) {
+    throw createError({ statusCode: 403, message: 'ไม่มีสิทธิ์เข้าถึง' })
+  }
+  return user
 }

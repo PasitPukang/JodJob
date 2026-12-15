@@ -90,3 +90,17 @@ Body (JSON) ตรวจด้วย `loginSchema`:
 | `login_failed`   | ผู้ใช้หรือ null | `{ reason: 'wrong_password' \| 'locked' \| 'inactive' \| 'unknown_email', attempt?, email? }` |
 | `account_locked` | ผู้ใช้        | `{ minutes: 15, lockedUntil }`                                  |
 | `logout`         | ผู้ใช้        | `{ sessionId }`                                                 |
+
+## สิทธิ์ตาม role และข้อมูลนักศึกษา (AUTH-3)
+
+- ทุก API เรียก `requireRole(event, ...roles)` role ไม่ตรงได้ `403 { message: 'ไม่มีสิทธิ์เข้าถึง' }`
+- API ที่ทำงานกับข้อมูลของนักศึกษาคนใดคนหนึ่งเรียก `requireStudentAccess(event, studentId)` (`studentId` = `students.id`) ไม่ผ่านได้ 403
+
+| ผู้ใช้     | เข้าถึงนักศึกษาได้                          |
+| -------- | --------------------------------------- |
+| student  | เฉพาะแถว `students` ของตัวเอง (`user_id`)   |
+| advisor  | เฉพาะนักศึกษาที่ `advisor_id` เป็นตัวเอง      |
+| admin    | ทุกคน                                     |
+
+id ที่ไม่ใช่ uuid หรือไม่พบนักศึกษาได้ 403 เหมือนกัน (ไม่บอกว่ามีนักศึกษาคนนั้นหรือไม่)
+หน้าเว็บ `app/middleware/role.global.ts` กันเข้า `/student` `/advisor` `/admin` ข้าม role (ยังไม่ล็อกอินไป `/login`)

@@ -2,8 +2,9 @@
 // route ใน server/api/auth/* เป็นแค่ตัวกลางเรียกฟังก์ชันในไฟล์นี้
 import { hash, verify } from '@node-rs/argon2'
 import { and, eq, gt } from 'drizzle-orm'
+import { z } from 'zod'
 import type { Db } from '../db'
-import { sessions, users } from '../db/schema'
+import { sessions, students, users } from '../db/schema'
 import type { AuthUser, LoginBody, LoginRedirect, Role } from '../../shared/schemas/auth'
 import { recordAudit } from './audit'
 import { LOCK_MINUTES, MAX_FAILED_ATTEMPTS, SESSION_MAX_AGE_SECONDS } from './auth-config'
@@ -224,4 +225,33 @@ export function roleCheck(user: AuthUser | null, roles: readonly Role[]): 401 | 
   if (!user) return 401
   if (roles.length > 0 && !roles.includes(user.role)) return 403
   return null
+}
+
+// ---------- สิทธิ์ระดับข้อมูลนักศึกษา (AUTH-3) ----------
+
+export interface StudentOwner {
+  userId: string
+  advisorId: string | null
+}
+
+// แอดมินเข้าได้ทุกคน นักศึกษาเข้าได้เฉพาะของตัวเอง อาจารย์เข้าได้เฉพาะนักศึกษาที่ตัวเองดูแล
+export function studentAccessCheck(user: AuthUser, student: StudentOwner | null): boolean {
+  if (!student) return false
+  if (user.role === 'admin') return true
+  if (user.role === 'student') return student.userId === user.id
+  return user.role === 'advisor' && student.advisorId === user.id
+}
+
+// studentId คือ students.id ไม่ใช่ uuid หรือไม่พบนักศึกษา = ไม่มีสิทธิ์ (ไม่บอกว่ามีหรือไม่มีในระบบ)
+export async function canAccessStudent(
+  db: Db,
+  user: AuthUser,
+  studentId: string
+): Promise<boolean> {
+  if (!z.uuid().safeParse(studentId).success) return false
+  const [row] = await db
+    .select({ userId: students.userId, advisorId: students.advisorId })
+    .from(students)
+    .where(eq(students.id, studentId))
+  return studentAccessCheck(user, row ?? null)
 }

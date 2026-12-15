@@ -46,6 +46,7 @@ export function useAuth() {
     try {
       const res = await $fetch<LoginResponse>('/api/auth/login', { method: 'POST', body: input })
       user.value = res.user
+      await useUserSession().fetch()
       return res
     } catch (e) {
       const err = e as { statusCode?: number; status?: number; data?: ApiErrorData }
@@ -58,6 +59,7 @@ export function useAuth() {
       await $fetch('/api/auth/logout', { method: 'POST' })
     } finally {
       user.value = null
+      await useUserSession().fetch()
     }
   }
 
