@@ -90,3 +90,13 @@ export function workDateError(value: unknown, today: string = todayInBangkok()):
   if (parsed.data > today) return 'เขียนบันทึกล่วงหน้าไม่ได้'
   return null
 }
+
+// สรุปปฏิทิน (LOG-3) ช่วงฝึกงาน = วันเริ่มรุ่นถึงวันนี้ (ไม่เกินวันจบรุ่น)
+export interface LogSummary {
+  startDate: string
+  endDate: string
+  totalHours: number
+  workdays: number
+  logged: { date: string; hours: number }[]
+  missing: string[]
+}

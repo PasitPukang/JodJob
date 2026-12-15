@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { countWorkdays } from '../../server/utils/workdays'
+import { countWorkdays, workdaysBetween } from '../../server/utils/workdays'
 
 describe('countWorkdays', () => {
   it('นับจันทร์–ศุกร์ รวมวันต้นและวันปลาย', () => {
@@ -24,5 +24,25 @@ describe('countWorkdays', () => {
   it('ไม่หลุดวันสุดท้ายเมื่อช่วงคร่อมวันเปลี่ยน DST ตอนเที่ยงคืน', () => {
     // ก.ย. 2026 มีวันทำงาน 22 วัน (Santiago เลื่อนเวลาเที่ยงคืน 6 ก.ย.)
     expect(countWorkdays(new Date(2026, 8, 1), new Date(2026, 8, 30))).toBe(22)
+  })
+})
+
+describe('workdaysBetween (LOG-3)', () => {
+  it('คืนวันจันทร์–ศุกร์เป็น YYYY-MM-DD รวมวันต้นและวันปลาย', () => {
+    // 2026-12-11 ศุกร์ ถึง 2026-12-15 อังคาร ข้ามเสาร์อาทิตย์
+    expect(workdaysBetween('2026-12-11', '2026-12-15')).toEqual([
+      '2026-12-11',
+      '2026-12-14',
+      '2026-12-15'
+    ])
+  })
+
+  it('ข้ามเดือนและปีได้ และ start หลัง end ได้ []', () => {
+    expect(workdaysBetween('2026-12-31', '2027-01-04')).toEqual([
+      '2026-12-31',
+      '2027-01-01',
+      '2027-01-04'
+    ])
+    expect(workdaysBetween('2026-12-15', '2026-12-14')).toEqual([])
   })
 })
