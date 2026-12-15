@@ -31,9 +31,11 @@ JodJob (จดจ๊อบ) คือระบบ Logbook ฝึกงาน ใ
 - S0-4, S0-5 (ภาพร่างหน้าจอ), S0-6 (ทดลอง export .docx ภาษาไทย ดู `spikes/docx-thai`)
 - FND-1 ตั้งโปรเจกต์, FND-2 CI, FND-3 ฐานข้อมูล 16 ตาราง + seed, FND-4 CI/CD
 
-รอ merge:
+- AUTH-1 ล็อกอิน (#48)
 
-- **PR #48 AUTH-1 ล็อกอิน** (branch `feat/AUTH-1-login`) QA รีวิวแล้วและแก้ข้อ Med ครบ CI ผ่านทั้งหมด รอคนกด merge
+กำลังทำ:
+
+- **AUTH-2** (#11) branch `feat/AUTH-2-first-password-change` เปลี่ยนรหัสครั้งแรก รอเปิด PR
 
 เลื่อนไว้ก่อน:
 
@@ -43,7 +45,7 @@ JodJob (จดจ๊อบ) คือระบบ Logbook ฝึกงาน ใ
 
 ## ทำต่อตามลำดับ
 
-1. หลัง #48 merge: **AUTH-2** (#11) บังคับเปลี่ยนรหัสครั้งแรก หน้า `/change-password` ยังไม่มี บัญชี seed ทุกตัวต้องเปลี่ยนรหัส จึงยังล็อกอินผ่านหน้าเว็บจนสุดทางไม่ได้
+1. ปิด **AUTH-2** (#11): QA รีวิว แล้ว merge
 2. **AUTH-3** (#12) ต่อยอด `requireRole()` ใน `server/utils/auth.ts`: เพิ่ม `canAccessStudent` และ route middleware ฝั่งหน้าเว็บ
 3. Sprint 2: LOG-1 ถึง LOG-4 แล้วตามลำดับใน `docs/plan.md`
 
@@ -54,6 +56,8 @@ JodJob (จดจ๊อบ) คือระบบ Logbook ฝึกงาน ใ
 - **Env:** nuxt-auth-utils 0.6.4 ใช้ `NUXT_APP_SECRET` ไม่ใช่ `NUXT_SESSION_PASSWORD` แล้ว (`.env` ของเครื่องต้องเปลี่ยนชื่อ)
 - **Auth:**
   - API ที่ต้องล็อกอินต้องเรียก `requireRole(event, ...roles)` เสมอ ห้ามใช้ `requireUserSession()` เพราะตรวจแค่ cookie
+  - `requireRole` ปฏิเสธผู้ใช้ที่ `mustChangePassword` (403) ใช้ `requireLogin` เฉพาะ API ที่ต้องเรียกได้ก่อนเปลี่ยนรหัส
+  - หน้าเว็บอ่านผู้ใช้จาก `useUserSession()` ต้อง `fetch()` ใหม่หลัง login/logout/เปลี่ยนรหัส (ทำใน `useAuth` แล้ว)
   - session ผูกกับตาราง `sessions` ผ่าน `server/plugins/session.ts`
 - **Login:** รับเฉพาะ `application/json` (กัน login CSRF) ข้อความ error เป็นภาษาไทยใน `shared/schemas/auth.ts`
 - **DB:**

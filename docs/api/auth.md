@@ -80,6 +80,26 @@ Body (JSON) ตรวจด้วย `loginSchema`:
 | 200    | `{ user: AuthUser }`                     | session ยังใช้ได้ (ข้อมูลผู้ใช้อ่านใหม่จากฐานข้อมูล)                  |
 | 401    | `{ message: 'กรุณาเข้าสู่ระบบ', ... }`      | ไม่มี cookie, logout แล้ว, session หมดอายุ หรือผู้ใช้ถูกปิดใช้งาน |
 
+## POST `/api/auth/change-password` (AUTH-2)
+
+รับเฉพาะ `application/json` body `{ currentPassword, newPassword, confirmPassword }` ตรวจด้วย `changePasswordSchema` (รหัสใหม่อย่างน้อย 8 ตัว ห้ามซ้ำรหัสเดิม ยืนยันต้องตรง)
+
+| status | body                                       | เมื่อไร                               |
+| ------ | ------------------------------------------ | ------------------------------------- |
+| 200    | `{ user: AuthUser, redirectTo }`           | เปลี่ยนสำเร็จ ปลด `must_change_password` |
+| 400    | `{ message, data: { issues } }` หรือ `{ message: 'รหัสผ่านเดิมไม่ถูกต้อง' }` | input ผิด หรือรหัสเดิมผิด |
+| 401    | `{ message: 'กรุณาเข้าสู่ระบบ' }`             | ไม่มี session                          |
+| 423    | `{ message, data: { retryAfterMinutes } }`  | บัญชีถูกล็อก (รหัสเดิมผิดนับรวมกับ login ครบ 5 ครั้ง) |
+| 415    | `{ message: 'ต้องส่งข้อมูลเป็น JSON' }`       | content-type ไม่ใช่ JSON               |
+
+เปลี่ยนสำเร็จแล้วลบทุก session ของผู้ใช้ และออก session id ใหม่ให้ cookie ปัจจุบัน
+
+## ผู้ใช้ที่ยังไม่เปลี่ยนรหัสครั้งแรก
+
+`requireRole()` ตอบ `403 { message: 'กรุณาเปลี่ยนรหัสผ่านก่อนใช้งาน', data: { redirectTo: '/change-password' } }`
+API ที่เรียกได้มีแค่ `GET /api/auth/me`, `POST /api/auth/change-password` (ใช้ `requireLogin()`) และ logout
+ฝั่งหน้าเว็บ `app/middleware/change-password.global.ts` พาไป `/change-password` ทุกหน้า
+
 ## Audit log
 
 ทุกเหตุการณ์เขียนลง `audit_logs` พร้อม IP (ไม่เก็บรหัสผ่านเด็ดขาด) ผ่าน `server/utils/audit.ts` (`writeAudit`) หรือ `server/services/audit.ts` (`recordAudit`):
@@ -90,3 +110,5 @@ Body (JSON) ตรวจด้วย `loginSchema`:
 | `login_failed`   | ผู้ใช้หรือ null | `{ reason: 'wrong_password' \| 'locked' \| 'inactive' \| 'unknown_email', attempt?, email? }` |
 | `account_locked` | ผู้ใช้        | `{ minutes: 15, lockedUntil }`                                  |
 | `logout`         | ผู้ใช้        | `{ sessionId }`                                                 |
+| `password_changed` | ผู้ใช้      | `{ firstChange }`                                               |
+| `password_change_failed` | ผู้ใช้ | `{ reason: 'wrong_password' \| 'locked' }`                     |
