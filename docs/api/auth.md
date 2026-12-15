@@ -4,7 +4,9 @@
 
 - Zod schema: `loginSchema` และชนิดข้อมูล (`AuthUser`, `LoginResponse`, `MeResponse`, `AuthErrorResponse`) อยู่ที่ `shared/schemas/auth.ts` ใช้ร่วมกันทั้งหน้าเว็บและ server
 - session เป็น cookie ชื่อ `nuxt-auth-session` (sealed ด้วย `NUXT_APP_SECRET`, `HttpOnly`, `Secure`, `SameSite=Lax`, อายุ 8 ชั่วโมง) และมีแถวในตาราง `sessions` คู่กัน
-- หน้าเว็บอ่านผู้ใช้ปัจจุบันได้จาก `useUserSession()` ของ `nuxt-auth-utils` หรือ `GET /api/auth/me`
+- หน้าเว็บอ่านผู้ใช้ปัจจุบันจาก `GET /api/auth/me` (ตรวจตาราง sessions ทุกครั้ง) `useUserSession()` ใช้ได้เพราะ `/api/_auth/session` ถูกผูกกับตาราง sessions ผ่าน `server/plugins/session.ts`
+- API ฝั่ง server ทุกตัวที่ต้องล็อกอินเรียก `requireRole(event, ...roles)` จาก `server/utils/auth.ts` ห้ามใช้ `requireUserSession()` เพราะตรวจแค่ cookie
+- `POST /api/auth/login` รับเฉพาะ `Content-Type: application/json` ถ้าไม่ใช่ตอบ 415 (กัน login CSRF)
 
 ## ชนิดข้อมูลผู้ใช้ (`AuthUser`)
 
@@ -35,6 +37,7 @@ Body (JSON) ตรวจด้วย `loginSchema`:
 | ------ | ----------------------------------------------------------------------- | --------------------------------------------------------------- |
 | 200    | `{ user: AuthUser, redirectTo }`                                        | ล็อกอินสำเร็จ และตั้ง cookie session                               |
 | 400    | `{ message: 'ข้อมูลไม่ถูกต้อง', data: { issues: [{ path, message }] } }`  | body ไม่ผ่าน `loginSchema`                                       |
+| 415    | `{ message: 'ต้องส่งข้อมูลเป็น JSON' }` | Content-Type ไม่ใช่ `application/json` |
 | 401    | `{ message: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง' }`                                | ไม่พบอีเมล รหัสผิด หรือบัญชีถูกปิดใช้งาน (ข้อความเดียวกันทุกกรณี)       |
 | 423    | `{ message: 'บัญชีถูกล็อกชั่วคราว ลองใหม่ใน N นาที', retryAfterMinutes: N }` | บัญชีถูกล็อกอยู่ หรือเพิ่งใส่รหัสผิดครบ 5 ครั้ง (มี header `Retry-After` เป็นวินาที) |
 

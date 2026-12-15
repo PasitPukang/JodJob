@@ -4,11 +4,13 @@ import {
   INVALID_CREDENTIALS_MESSAGE,
   LOCK_MINUTES,
   MAX_FAILED_ATTEMPTS,
+  isJsonContentType,
   isLocked,
   loginResponse,
   nextFailedState,
   redirectFor,
-  retryAfterMinutes
+  retryAfterMinutes,
+  roleCheck
 } from '../../server/services/auth'
 
 const now = new Date('2026-12-14T10:00:00Z')
@@ -113,5 +115,39 @@ describe('loginSchema', () => {
       true
     )
     expect(loginSchema.safeParse({}).success).toBe(false)
+  })
+})
+
+describe('isJsonContentType (กัน login CSRF)', () => {
+  it('รับ application/json และมี charset', () => {
+    expect(isJsonContentType('application/json')).toBe(true)
+    expect(isJsonContentType('Application/JSON; charset=utf-8')).toBe(true)
+  })
+  it('ปฏิเสธฟอร์มและค่าว่าง', () => {
+    expect(isJsonContentType('application/x-www-form-urlencoded')).toBe(false)
+    expect(isJsonContentType('multipart/form-data; boundary=x')).toBe(false)
+    expect(isJsonContentType('text/plain')).toBe(false)
+    expect(isJsonContentType(undefined)).toBe(false)
+  })
+})
+
+describe('roleCheck', () => {
+  const user = {
+    id: 'u1',
+    name: 'ทดสอบ',
+    email: 'a@b.c',
+    role: 'student' as const,
+    mustChangePassword: false
+  }
+  it('ไม่มีผู้ใช้ได้ 401', () => {
+    expect(roleCheck(null, [])).toBe(401)
+    expect(roleCheck(null, ['admin'])).toBe(401)
+  })
+  it('role ไม่ตรงได้ 403', () => {
+    expect(roleCheck(user, ['admin', 'advisor'])).toBe(403)
+  })
+  it('role ตรงหรือไม่กำหนด role ผ่าน', () => {
+    expect(roleCheck(user, ['student'])).toBeNull()
+    expect(roleCheck(user, [])).toBeNull()
   })
 })

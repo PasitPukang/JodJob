@@ -1,9 +1,13 @@
 import { loginSchema } from '../../../shared/schemas/auth'
 import { useDb } from '../../db'
-import { login, loginResponse } from '../../services/auth'
+import { deleteSession, isJsonContentType, login, loginResponse } from '../../services/auth'
 
 // POST /api/auth/login (AUTH-1) เปิดให้ทุกคนเรียกได้ เพราะยังไม่มี session
 export default defineEventHandler(async (event) => {
+  // กัน login CSRF: ฟอร์มจากเว็บอื่นส่งได้แค่ form-urlencoded
+  if (!isJsonContentType(getRequestHeader(event, 'content-type'))) {
+    throw createError({ statusCode: 415, message: 'ต้องส่งข้อมูลเป็น JSON' })
+  }
   const parsed = loginSchema.safeParse(await readBody(event).catch(() => undefined))
   if (!parsed.success) {
     throw createError({
@@ -17,6 +21,11 @@ export default defineEventHandler(async (event) => {
   const { status, body } = loginResponse(result)
 
   if (result.kind === 'ok') {
+    // ล็อกอินซ้ำในเบราว์เซอร์เดิม: ยกเลิกแถว sessions เก่าก่อนออก cookie ใหม่
+    const previous = (await getUserSession(event)).secure?.sessionId
+    if (previous) {
+      await deleteSession(useDb(), previous)
+    }
     // เก็บเฉพาะข้อมูลที่จำเป็นใน cookie (sealed, httpOnly) และ id แถว sessions ไว้ฝั่ง server
     await replaceUserSession(event, {
       user: result.user,

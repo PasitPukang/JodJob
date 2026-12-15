@@ -4,7 +4,7 @@ import { hash, verify } from '@node-rs/argon2'
 import { and, eq, gt } from 'drizzle-orm'
 import type { Db } from '../db'
 import { sessions, users } from '../db/schema'
-import type { AuthUser, LoginBody, LoginRedirect } from '../../shared/schemas/auth'
+import type { AuthUser, LoginBody, LoginRedirect, Role } from '../../shared/schemas/auth'
 import { recordAudit } from './audit'
 import { LOCK_MINUTES, MAX_FAILED_ATTEMPTS, SESSION_MAX_AGE_SECONDS } from './auth-config'
 
@@ -205,6 +205,23 @@ export async function getSessionUser(
   return row ? toAuthUser(row.user) : null
 }
 
-export async function deleteSession(db: Db, sessionId: string): Promise<void> {
-  await db.delete(sessions).where(eq(sessions.id, sessionId))
+// คืน true ถ้าลบแถวได้จริง ใช้กัน audit logout ซ้ำเมื่อส่ง cookie เก่ามาอีกครั้ง
+export async function deleteSession(db: Db, sessionId: string): Promise<boolean> {
+  const rows = await db
+    .delete(sessions)
+    .where(eq(sessions.id, sessionId))
+    .returning({ id: sessions.id })
+  return rows.length > 0
+}
+
+// login รับเฉพาะ JSON: ฟอร์ม HTML ข้ามเว็บส่ง application/json ไม่ได้ถ้าไม่ผ่าน CORS preflight
+export function isJsonContentType(contentType: string | undefined | null): boolean {
+  return (contentType ?? '').split(';')[0]!.trim().toLowerCase() === 'application/json'
+}
+
+// ตรวจ role ของผู้ใช้ คืนสถานะ HTTP ที่ควรตอบ (null = ผ่าน)
+export function roleCheck(user: AuthUser | null, roles: readonly Role[]): 401 | 403 | null {
+  if (!user) return 401
+  if (roles.length > 0 && !roles.includes(user.role)) return 403
+  return null
 }

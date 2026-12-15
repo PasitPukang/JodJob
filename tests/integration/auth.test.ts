@@ -109,8 +109,10 @@ describe.skipIf(!databaseUrl)('AUTH-1 login กับฐานข้อมูล
     expect(session!.userId).toBe(userId)
     expect(session!.ip).toBe(ip)
     expect(await getSessionUser(conn.db, result.sessionId)).toMatchObject({ id: userId })
-    await deleteSession(conn.db, result.sessionId)
+    expect(await deleteSession(conn.db, result.sessionId)).toBe(true)
     expect(await getSessionUser(conn.db, result.sessionId)).toBeNull()
+    // ลบซ้ำได้ false เพื่อไม่ให้เขียน audit logout ซ้ำ
+    expect(await deleteSession(conn.db, result.sessionId)).toBe(false)
   })
 
   it('อีเมลที่ไม่มีในระบบได้ 401 ข้อความเดียวกับรหัสผิด', async () => {
