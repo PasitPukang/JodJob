@@ -1,7 +1,63 @@
+<script setup lang="ts">
+import type { AdvisorStudentsResponse } from '#shared/schemas/advisor'
+
+useHead({ title: 'นักศึกษาที่ดูแล | JodJob' })
+
+const { data, error } = await useFetch<AdvisorStudentsResponse>('/api/advisor/students')
+const loadError = computed(() =>
+  error.value
+    ? ((error.value.data as { message?: string } | undefined)?.message ?? 'โหลดรายชื่อไม่สำเร็จ')
+    : ''
+)
+</script>
+
 <template>
-  <UContainer class="py-10">
-    <h1 class="text-2xl font-bold">หน้าอาจารย์</h1>
-    <p class="text-muted">กำลังพัฒนา</p>
-    <UButton to="/" label="กลับหน้าแรก" variant="link" class="px-0" />
+  <UContainer class="max-w-3xl px-4 py-6">
+    <h1 class="mb-4 text-3xl font-extrabold tracking-tight">นักศึกษาที่ดูแล</h1>
+
+    <UAlert
+      v-if="loadError"
+      class="mb-5"
+      color="error"
+      variant="subtle"
+      icon="i-lucide-circle-alert"
+      :description="loadError"
+      role="alert"
+    />
+
+    <p v-else-if="data && !data.students.length" class="text-muted">ยังไม่มีนักศึกษาที่อยู่ในความดูแล</p>
+
+    <ul v-else-if="data" class="divide-y divide-default border-y border-default">
+      <li v-for="s in data.students" :key="s.id">
+        <NuxtLink
+          :to="`/advisor/students/${s.id}`"
+          class="flex min-h-16 items-center gap-4 px-2 py-3 hover:bg-elevated"
+        >
+          <div class="min-w-0 flex-1">
+            <p class="truncate font-bold">{{ s.name }}</p>
+            <p class="text-sm text-muted">
+              {{ s.studentCode }} · บันทึกล่าสุด {{ s.lastLogDate ?? 'ยังไม่เคยเขียน' }}
+            </p>
+          </div>
+          <dl class="flex shrink-0 gap-5 text-right">
+            <div>
+              <dt class="text-xs text-muted">วันขาด</dt>
+              <dd class="text-2xl font-extrabold" :class="{ 'text-error': s.missingDays }">
+                {{ s.missingDays }}
+              </dd>
+            </div>
+            <div>
+              <dt class="text-xs text-muted">ชั่วโมงสะสม</dt>
+              <dd class="text-2xl font-extrabold">{{ s.totalHours }}</dd>
+            </div>
+          </dl>
+          <UIcon
+            name="i-lucide-chevron-right"
+            class="size-5 shrink-0 text-muted"
+            aria-hidden="true"
+          />
+        </NuxtLink>
+      </li>
+    </ul>
   </UContainer>
 </template>
