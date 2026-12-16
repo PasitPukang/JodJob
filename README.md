@@ -83,15 +83,21 @@ npm run db:seed          # ลบข้อมูลเดิมแล้วใ�
 
 ### คำสั่งที่ใช้บ่อย
 
-| คำสั่ง                                           | ใช้ทำอะไร                    |
-| ---------------------------------------------- | --------------------------- |
-| `npm run dev`                                  | รันโหมดพัฒนา                  |
-| `npm run build`                                | build สำหรับ production      |
-| `npm run typecheck`                            | ตรวจ TypeScript             |
-| `npm run db:generate`                          | สร้าง migration จาก schema   |
-| `npm run db:migrate`                           | รัน migration                |
-| `npm run db:seed`                              | ใส่ข้อมูลเดโม                  |
-| `docker build --target production -t jodjob .` | สร้าง image สำหรับ production |
+| คำสั่ง                                             | ใช้ทำอะไร                                                                                     |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| `npm run dev`                                    | รันโหมดพัฒนา                                                                                   |
+| `npm run build`                                  | build สำหรับ production                                                                       |
+| `npm run typecheck`                              | ตรวจ TypeScript                                                                              |
+| `npm run db:generate`                            | สร้าง migration จาก schema                                                                    |
+| `npm run db:migrate`                             | รัน migration                                                                                 |
+| `npm run db:seed`                                | ใส่ข้อมูลเดโม                                                                                   |
+| `npm run db:create-superadmin -- <email> "<ชื่อ>"` | สร้างซูเปอร์แอดมินคนแรก (production: `node .output/server/create-superadmin.mjs <email> "<ชื่อ>"`) |
+| `docker build --target production -t jodjob .`   | สร้าง image สำหรับ production                                                                  |
+
+หมายเหตุซูเปอร์แอดมิน (SYS-1):
+
+- ควรมีซูเปอร์แอดมินอย่างน้อย 2 คน ถ้ามีคนเดียวแล้วลืมรหัส ไม่มีใครรีเซ็ตให้ได้ (คำสั่งสร้างคนแรกจะไม่ยอมทำงานเมื่อมีซูเปอร์แอดมินอยู่แล้ว)
+- คำสั่งนี้พิมพ์รหัสผ่านครั้งแรกออกหน้าจอ บน Docker ให้รันด้วย `docker compose exec app node .output/server/create-superadmin.mjs ...` หรือ `docker compose run --rm ...` เพื่อไม่ให้รหัสค้างใน log ของ container
 
 ## CI/CD
 

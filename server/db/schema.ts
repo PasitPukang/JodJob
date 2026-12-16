@@ -15,6 +15,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
   varchar
 } from 'drizzle-orm/pg-core'
@@ -25,7 +26,7 @@ import {
 
 // ---------- enum ----------
 
-export const userRole = pgEnum('user_role', ['student', 'advisor', 'admin'])
+export const userRole = pgEnum('user_role', ['student', 'advisor', 'admin', 'superadmin'])
 export const reportStatus = pgEnum('report_status', ['draft', 'submitted', 'revise', 'approved'])
 export const reviewDecision = pgEnum('review_decision', ['revise', 'approved'])
 
@@ -79,6 +80,16 @@ export const sessions = pgTable(
   ]
 )
 
+// ---------- ค่าตั้งของระบบ (SYS-2) ----------
+
+// หนึ่งแถวต่อคีย์ ค่าตรวจด้วย SETTING_SCHEMAS ใน shared/schemas/settings.ts ไม่มีแถว = ค่าเริ่มต้น
+export const systemSettings = pgTable('system_settings', {
+  key: varchar('key', { length: 100 }).primaryKey(),
+  value: jsonb('value').notNull(),
+  updatedBy: uuid('updated_by').references(() => users.id, { onDelete: 'set null' }),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+})
+
 // ---------- รุ่น บริษัท นักศึกษา ----------
 
 export const cohorts = pgTable(
@@ -108,7 +119,9 @@ export const companies = pgTable(
   },
   (t) => [
     check('companies_lat_check', sql`${t.lat} IS NULL OR (${t.lat} BETWEEN -90 AND 90)`),
-    check('companies_lng_check', sql`${t.lng} IS NULL OR (${t.lng} BETWEEN -180 AND 180)`)
+    check('companies_lng_check', sql`${t.lng} IS NULL OR (${t.lng} BETWEEN -180 AND 180)`),
+    // ชื่อซ้ำไม่ได้แบบไม่สนตัวพิมพ์ (ADM-5)
+    uniqueIndex('companies_name_unique').on(sql`lower(${t.name})`)
   ]
 )
 

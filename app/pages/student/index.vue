@@ -35,6 +35,17 @@
           </span>
         </NuxtLink>
       </li>
+      <li>
+        <NuxtLink to="/student/slots" class="tile-link bg-rose">
+          <span class="tile-icon">
+            <UIcon name="i-lucide-calendar-clock" class="size-5" aria-hidden="true" />
+          </span>
+          <span class="flex items-center justify-between text-xl font-medium">
+            จองรอบพรีเซ็น
+            <UIcon name="i-lucide-arrow-right" class="tile-arrow size-5" aria-hidden="true" />
+          </span>
+        </NuxtLink>
+      </li>
     </ul>
   </div>
 </template>

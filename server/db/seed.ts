@@ -178,13 +178,23 @@ async function main() {
 
       const insertedCompanies = await tx.insert(companies).values(COMPANIES).returning()
 
-      await tx.insert(users).values({
-        email: 'admin@jodjob.test',
-        name: 'ผู้ดูแลระบบ',
-        role: 'admin',
-        passwordHash: await hashPassword(),
-        mustChangePassword: true
-      })
+      await tx.insert(users).values([
+        {
+          email: 'admin@jodjob.test',
+          name: 'ผู้ดูแลระบบ',
+          role: 'admin' as const,
+          passwordHash: await hashPassword(),
+          mustChangePassword: true
+        },
+        // ซูเปอร์แอดมินเดโม (SYS-1) บนเครื่องจริงใช้ npm run db:create-superadmin แทน
+        {
+          email: 'superadmin@jodjob.test',
+          name: 'ซูเปอร์แอดมิน',
+          role: 'superadmin' as const,
+          passwordHash: await hashPassword(),
+          mustChangePassword: true
+        }
+      ])
 
       const advisorRows = await tx
         .insert(users)
@@ -259,7 +269,7 @@ async function main() {
       }
 
       console.log(
-        `seed เสร็จ: 1 รุ่น, ${insertedCompanies.length} บริษัท, 1 แอดมิน, ${advisorRows.length} อาจารย์, ` +
+        `seed เสร็จ: 1 รุ่น, ${insertedCompanies.length} บริษัท, 1 แอดมิน, 1 ซูเปอร์แอดมิน, ${advisorRows.length} อาจารย์, ` +
           `${studentRows.length} นักศึกษา, ${logRows.length} บันทึก, ${tagRows.length} แท็ก`
       )
     })

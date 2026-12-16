@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import type {
-  AdminUserItem,
-  ResetPasswordResponse,
-  UserUpdateBody
+import { ROLE_LABEL } from '#shared/schemas/auth'
+import {
+  STAFF_ROLES,
+  type AdminUserItem,
+  type ResetPasswordResponse,
+  type UserUpdateBody
 } from '#shared/schemas/user-admin'
+import type { CompanyItem } from '#shared/schemas/company'
 
 useHead({ title: 'รายละเอียดผู้ใช้ | JodJob' })
 
-const ROLE_LABEL = { student: 'นักศึกษา', advisor: 'อาจารย์นิเทศ', admin: 'แอดมิน' } as const
 const route = useRoute()
 const url = `/api/admin/users/${route.params.id}`
 
@@ -18,7 +20,17 @@ const loadError = computed(() =>
     : ''
 )
 
-const form = reactive({ name: '', studentCode: '', position: '' })
+const NO_COMPANY = 'none'
+const form = reactive({ name: '', studentCode: '', position: '', companyId: NO_COMPANY })
+// ตัวเลือกบริษัท (ADM-5) โหลดฝั่ง client พอ ใช้เฉพาะบัญชีนักศึกษา
+const { data: companies } = useFetch<CompanyItem[]>('/api/admin/companies', {
+  server: false,
+  default: () => []
+})
+const companyItems = computed(() => [
+  { label: 'ไม่ระบุบริษัท', value: NO_COMPANY },
+  ...companies.value.map((c) => ({ label: c.name, value: c.id }))
+])
 watch(
   user,
   (u) => {
@@ -26,6 +38,7 @@ watch(
     form.name = u.name
     form.studentCode = u.studentCode ?? ''
     form.position = u.position ?? ''
+    form.companyId = u.companyId ?? NO_COMPANY
   },
   { immediate: true }
 )
@@ -61,14 +74,48 @@ async function run(action: () => Promise<void>, done: string, fallback: string) 
 }
 
 const isStudent = computed(() => user.value?.role === 'student')
-// บัญชี admin ปิดใช้งาน/รีเซ็ตรหัส/ปลดล็อกได้เฉพาะซูเปอร์แอดมิน (server ตอบ 403 อยู่แล้ว ซ่อนปุ่มไว้ด้วย)
-const isProtected = computed(() => user.value?.role === 'admin')
+// บัญชี admin/superadmin ปิดใช้งาน/รีเซ็ตรหัส/ปลดล็อกได้เฉพาะซูเปอร์แอดมิน และบัญชีตัวเองทำไม่ได้
+// (server ตอบ 403 อยู่แล้ว ซ่อนปุ่มไว้ด้วย)
+const { user: me } = useUserSession()
+const isSuper = computed(() => me.value?.role === 'superadmin')
+const isSelf = computed(() => !!user.value && user.value.id === me.value?.id)
+const isProtected = computed(
+  () =>
+    isSelf.value ||
+    (!isSuper.value && (user.value?.role === 'admin' || user.value?.role === 'superadmin'))
+)
+// เปลี่ยน role (SYS-1) เฉพาะซูเปอร์แอดมิน กับบัญชีที่ไม่ใช่นักศึกษาและไม่ใช่ตัวเอง
+const canChangeRole = computed(() => isSuper.value && !isSelf.value && !isStudent.value)
+const roleItems = STAFF_ROLES.map((r) => ({ label: ROLE_LABEL[r], value: r }))
+const newRole = ref<(typeof STAFF_ROLES)[number]>('admin')
+watch(
+  user,
+  (u) => {
+    if (u && u.role !== 'student') newRole.value = u.role
+  },
+  { immediate: true }
+)
+
+function changeRole() {
+  if (!confirm(`เปลี่ยน role เป็น ${ROLE_LABEL[newRole.value]}? ผู้ใช้จะถูกออกจากระบบทันที`)) return
+  return run(
+    async () => {
+      user.value = await $fetch<AdminUserItem>(`${url}/role`, {
+        method: 'POST',
+        body: { role: newRole.value }
+      })
+    },
+    'เปลี่ยน role แล้ว',
+    'เปลี่ยน role ไม่สำเร็จ'
+  )
+}
 
 function save() {
   const body: UserUpdateBody = { name: form.name }
   if (isStudent.value) {
     body.studentCode = form.studentCode
     body.position = form.position
+    body.companyId = form.companyId === NO_COMPANY ? null : form.companyId
   }
   return run(
     async () => {
@@ -222,9 +269,32 @@ const dateTime = new Intl.DateTimeFormat('th-TH', {
           <UFormField label="ตำแหน่ง" name="position">
             <UInput v-model="form.position" maxlength="200" class="w-full" />
           </UFormField>
+          <UFormField label="บริษัท" name="companyId">
+            <USelect v-model="form.companyId" :items="companyItems" class="w-full" />
+          </UFormField>
         </template>
-        <p class="text-sm text-muted">อีเมลและ role แก้ได้เฉพาะซูเปอร์แอดมิน</p>
+        <p class="text-sm text-muted">
+          อีเมลแก้ไม่ได้<span v-if="!isSuper"> และ role แก้ได้เฉพาะซูเปอร์แอดมิน</span>
+        </p>
         <UButton type="submit" label="บันทึก" class="min-h-11" :loading="busy" :disabled="busy" />
+      </form>
+
+      <form
+        v-if="canChangeRole"
+        class="mb-8 flex flex-wrap items-end gap-3 border-t border-concrete pt-5"
+        @submit.prevent="changeRole"
+      >
+        <UFormField label="Role" name="role">
+          <USelect v-model="newRole" :items="roleItems" class="w-48" />
+        </UFormField>
+        <UButton
+          type="submit"
+          label="เปลี่ยน role"
+          color="warning"
+          variant="outline"
+          class="min-h-11"
+          :disabled="busy || newRole === user.role"
+        />
       </form>
 
       <div class="flex flex-wrap gap-3 border-t border-concrete pt-5">

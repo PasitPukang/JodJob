@@ -1,5 +1,3 @@
-// ค่าคงที่ของระบบล็อกอิน แยกไฟล์ไว้ให้ nuxt.config.ts import ได้โดยไม่ดึง argon2/drizzle เข้ามา
-export const MAX_FAILED_ATTEMPTS = 5
-export const LOCK_MINUTES = 15
-// อายุ session (cookie และแถวใน sessions) 8 ชั่วโมง
-export const SESSION_MAX_AGE_SECONDS = 8 * 60 * 60
+// อายุ cookie ของ nuxt-auth-utils ตั้งใน nuxt.config.ts ซึ่งอ่านค่าตั้งจากฐานข้อมูลไม่ได้ จึงเป็นค่าคงที่
+// ใช้ค่าสูงสุดของ sessionMaxAgeHours (72 ชม.) เป็นเพดาน อายุจริงตรวจจากแถว sessions ใน getSessionUser() ทุก request
+export const SESSION_COOKIE_MAX_AGE_SECONDS = 72 * 60 * 60

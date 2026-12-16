@@ -2,8 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { loginSchema } from '../../shared/schemas/auth'
 import {
   INVALID_CREDENTIALS_MESSAGE,
-  LOCK_MINUTES,
-  MAX_FAILED_ATTEMPTS,
   isJsonContentType,
   isLocked,
   loginResponse,
@@ -15,6 +13,7 @@ import {
 
 const now = new Date('2026-12-14T10:00:00Z')
 const plus = (ms: number) => new Date(now.getTime() + ms)
+const policy = { maxFailedAttempts: 5, lockMinutes: 15 } // ค่าเริ่มต้นของค่าตั้ง
 
 describe('redirectFor', () => {
   it('พาไปหน้าตาม role', () => {
@@ -31,8 +30,8 @@ describe('redirectFor', () => {
 
 describe('nextFailedState', () => {
   it('ผิดครั้งที่ 1–4 นับเพิ่มและยังไม่ล็อก', () => {
-    for (let n = 0; n < MAX_FAILED_ATTEMPTS - 1; n++) {
-      expect(nextFailedState(n, now)).toEqual({
+    for (let n = 0; n < 4; n++) {
+      expect(nextFailedState(n, now, policy)).toEqual({
         failedAttempts: n + 1,
         lockedUntil: null,
         locked: false
@@ -41,13 +40,23 @@ describe('nextFailedState', () => {
   })
 
   it('ผิดครั้งที่ 5 ล็อก 15 นาทีและนับใหม่จาก 0', () => {
-    expect(nextFailedState(MAX_FAILED_ATTEMPTS - 1, now)).toEqual({
+    expect(nextFailedState(4, now, policy)).toEqual({
       failedAttempts: 0,
-      lockedUntil: plus(LOCK_MINUTES * 60_000),
+      lockedUntil: plus(15 * 60_000),
       locked: true
     })
-    expect(LOCK_MINUTES).toBe(15)
-    expect(MAX_FAILED_ATTEMPTS).toBe(5)
+  })
+
+  it('ใช้ค่าตั้ง maxFailedAttempts และ lockMinutes ที่ส่งเข้ามา (SYS-2)', () => {
+    const strict = { maxFailedAttempts: 3, lockMinutes: 60 }
+    expect(nextFailedState(1, now, strict)).toMatchObject({ failedAttempts: 2, locked: false })
+    expect(nextFailedState(2, now, strict)).toEqual({
+      failedAttempts: 0,
+      lockedUntil: plus(60 * 60_000),
+      locked: true
+    })
+    // ลดเพดานลงต่ำกว่าจำนวนที่ผิดสะสมไว้แล้ว: ผิดครั้งถัดไปล็อกทันที
+    expect(nextFailedState(4, now, strict).locked).toBe(true)
   })
 })
 

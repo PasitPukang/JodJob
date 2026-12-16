@@ -22,6 +22,7 @@ export default defineEventHandler(async (event): Promise<AdminUserItem> => {
   }
   const result = await updateUser(useDb(), id, parsed.data, {
     actorId: admin.id,
+    actorRole: admin.role,
     ip: requestIp(event)
   })
   if (result.kind !== 'ok') throw mutationError(result.kind)

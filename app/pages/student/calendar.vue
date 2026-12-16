@@ -5,6 +5,8 @@ useHead({ title: 'ปฏิทินบันทึก | JodJob' })
 
 const today = todayInBangkok()
 const { data, error } = await useFetch<LogSummary>('/api/me/summary')
+// จำนวนวันก่อนล็อกจากค่าตั้ง (SYS-2) ไว้แสดงไอคอนล็อก ด่านจริงอยู่ที่ server
+const { data: limits } = await useFetch('/api/me/settings')
 const loadError = computed(() =>
   error.value
     ? ((error.value.data as { message?: string } | undefined)?.message ?? 'โหลดปฏิทินไม่สำเร็จ')
@@ -145,7 +147,11 @@ function markSeen(date: string) {
                   aria-hidden="true"
                 />
                 <UIcon
-                  v-if="c.state === 'logged' && isLocked(c.date, null, today)"
+                  v-if="
+                    c.state === 'logged' &&
+                    limits &&
+                    isLocked(c.date, null, limits.logLockDays, today)
+                  "
                   name="i-lucide-lock"
                   class="absolute -top-0.5 -right-0.5 size-3 text-ink-2"
                   aria-hidden="true"
