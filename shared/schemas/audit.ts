@@ -22,6 +22,7 @@ export const AUDIT_ACTION_FILTERS = [
   'account_unlocked',
   'user_created',
   'role_changed',
+  'setting_updated',
   'cohort_created',
   'cohort_updated',
   'advisor_changed',

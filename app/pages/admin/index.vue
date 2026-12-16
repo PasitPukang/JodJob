@@ -47,7 +47,10 @@ const menu = [
   { to: '/admin/cohorts', label: 'รุ่นและจับคู่อาจารย์', hint: 'สร้างรุ่น จับคู่อาจารย์ที่ปรึกษา' },
   { to: '/admin/companies', label: 'บริษัทที่ฝึกงาน', hint: 'รายชื่อบริษัท ที่อยู่ และพิกัด' },
   { to: '/admin/users', label: 'จัดการผู้ใช้', hint: 'เปิด/ปิดบัญชี และบทบาท' },
-  { to: '/admin/audit', label: 'Audit log', hint: 'ดูประวัติการใช้งานระบบ' }
+  { to: '/admin/audit', label: 'Audit log', hint: 'ดูประวัติการใช้งานระบบ' },
+  ...(useUserSession().user.value?.role === 'superadmin'
+    ? [{ to: '/superadmin/status', label: 'สถานะระบบ', hint: 'ฐานข้อมูล เวอร์ชัน และโหมดปิดปรับปรุง' }]
+    : [])
 ]
 </script>
 

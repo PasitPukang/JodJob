@@ -17,6 +17,7 @@ export type AuditEvent =
   | 'account_unlocked'
   | 'user_created'
   | 'role_changed'
+  | 'setting_updated'
   | 'cohort_created'
   | 'cohort_updated'
   | 'advisor_changed'
