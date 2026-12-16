@@ -3,6 +3,7 @@
 import { z } from 'zod'
 import { ROLES, type Role } from './auth'
 import { importRowSchema } from './import'
+import { OVERVIEW_GROUPS } from './overview'
 
 export const USERS_MAX_LIMIT = 100
 export const USERS_DEFAULT_LIMIT = 20
@@ -14,6 +15,8 @@ export const userListQuerySchema = z.object({
   q: z.string().trim().max(100, { error: 'คำค้นยาวเกินไป' }).optional(),
   role: z.enum(ROLES, { error: 'role ไม่ถูกต้อง' }).optional(),
   cohortId: z.uuid({ error: 'รุ่นไม่ถูกต้อง' }).optional(),
+  // กลุ่มจากหน้าภาพรวม (ADM-6) ได้เฉพาะนักศึกษาที่บัญชีเปิดใช้งาน ให้ตรงกับตัวเลขในหน้าภาพรวม
+  group: z.enum(OVERVIEW_GROUPS, { error: 'กลุ่มไม่ถูกต้อง' }).optional(),
   page: z.coerce
     .number({ error: 'หน้าไม่ถูกต้อง' })
     .int({ error: 'หน้าไม่ถูกต้อง' })
