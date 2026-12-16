@@ -15,5 +15,13 @@
       color="neutral"
       class="mt-4 ml-2 min-h-12 rounded-none font-bold"
     />
+    <UButton
+      to="/student/presentation"
+      label="สรุปงานพรีเซ็น"
+      size="xl"
+      variant="outline"
+      color="neutral"
+      class="mt-4 ml-2 min-h-12 rounded-none font-bold"
+    />
   </UContainer>
 </template>
