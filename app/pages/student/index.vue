@@ -46,6 +46,17 @@
           </span>
         </NuxtLink>
       </li>
+      <li>
+        <NuxtLink to="/student/report" class="tile-link bg-mint">
+          <span class="tile-icon">
+            <UIcon name="i-lucide-book-open-text" class="size-5" aria-hidden="true" />
+          </span>
+          <span class="flex items-center justify-between text-xl font-medium">
+            รูปเล่มรายงาน
+            <UIcon name="i-lucide-arrow-right" class="tile-arrow size-5" aria-hidden="true" />
+          </span>
+        </NuxtLink>
+      </li>
     </ul>
   </div>
 </template>
