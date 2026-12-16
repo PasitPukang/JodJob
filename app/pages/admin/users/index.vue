@@ -1,0 +1,149 @@
+<script setup lang="ts">
+import { ROLES } from '#shared/schemas/auth'
+import { USERS_DEFAULT_LIMIT, type AdminUserPage } from '#shared/schemas/user-admin'
+
+useHead({ title: 'จัดการผู้ใช้ | JodJob' })
+
+const ALL = 'all'
+const ROLE_LABEL = { student: 'นักศึกษา', advisor: 'อาจารย์นิเทศ', admin: 'แอดมิน' } as const
+const roleItems = [
+  { label: 'ทุก role', value: ALL },
+  ...ROLES.map((r) => ({ label: ROLE_LABEL[r], value: r }))
+]
+
+const { data: cohortList } = await useFetch<Array<{ id: string; name: string }>>(
+  '/api/admin/users/cohorts'
+)
+const cohortItems = computed(() => [
+  { label: 'ทุกรุ่น', value: ALL },
+  ...(cohortList.value ?? []).map((c) => ({ label: c.name, value: c.id }))
+])
+
+const filters = reactive({ q: '', role: ALL, cohortId: ALL })
+const page = ref(1)
+// พิมพ์คำค้นแล้วรอ 300ms ค่อยยิง API
+const q = ref('')
+let timer: ReturnType<typeof setTimeout> | undefined
+watch(
+  () => filters.q,
+  (v) => {
+    clearTimeout(timer)
+    timer = setTimeout(() => (q.value = v), 300)
+  }
+)
+onBeforeUnmount(() => clearTimeout(timer))
+
+const query = computed(() => ({
+  q: q.value.trim() || undefined,
+  role: filters.role === ALL ? undefined : filters.role,
+  cohortId: filters.cohortId === ALL ? undefined : filters.cohortId,
+  page: page.value,
+  limit: USERS_DEFAULT_LIMIT
+}))
+watch([q, () => filters.role, () => filters.cohortId], () => (page.value = 1))
+
+const { data, error, status } = await useFetch<AdminUserPage>('/api/admin/users', { query })
+const loadError = computed(() =>
+  error.value
+    ? ((error.value.data as { message?: string } | undefined)?.message ?? 'โหลดรายชื่อไม่สำเร็จ')
+    : ''
+)
+const lastPage = computed(() =>
+  Math.max(1, Math.ceil((data.value?.total ?? 0) / USERS_DEFAULT_LIMIT))
+)
+</script>
+
+<template>
+  <UContainer class="max-w-5xl px-4 py-6">
+    <UButton to="/admin" label="กลับหน้าแอดมิน" variant="link" class="px-0" />
+    <h1 class="mb-4 text-3xl font-extrabold tracking-tight">จัดการผู้ใช้</h1>
+
+    <div class="mb-5 flex flex-wrap items-end gap-4">
+      <UFormField label="ค้นหา" name="q">
+        <UInput
+          v-model="filters.q"
+          placeholder="ชื่อ อีเมล หรือรหัสนักศึกษา"
+          icon="i-lucide-search"
+          class="w-72"
+        />
+      </UFormField>
+      <UFormField label="Role" name="role">
+        <USelect v-model="filters.role" :items="roleItems" class="w-44" />
+      </UFormField>
+      <UFormField label="รุ่น" name="cohortId">
+        <USelect v-model="filters.cohortId" :items="cohortItems" class="w-44" />
+      </UFormField>
+    </div>
+
+    <UAlert
+      v-if="loadError"
+      class="mb-5"
+      color="error"
+      variant="subtle"
+      icon="i-lucide-circle-alert"
+      :description="loadError"
+      role="alert"
+    />
+
+    <div class="overflow-x-auto border border-concrete">
+      <table class="w-full min-w-176 text-left text-sm">
+        <thead class="border-b border-concrete bg-elevated">
+          <tr>
+            <th class="px-3 py-2 font-semibold">ชื่อ</th>
+            <th class="px-3 py-2 font-semibold">อีเมล</th>
+            <th class="px-3 py-2 font-semibold">Role</th>
+            <th class="px-3 py-2 font-semibold">รหัสนักศึกษา</th>
+            <th class="px-3 py-2 font-semibold">รุ่น</th>
+            <th class="px-3 py-2 font-semibold">สถานะ</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="u in data?.items" :key="u.id" class="border-b border-concrete">
+            <td class="px-3 py-2">
+              <NuxtLink :to="`/admin/users/${u.id}`" class="font-semibold underline">
+                {{ u.name }}
+              </NuxtLink>
+            </td>
+            <td class="px-3 py-2">{{ u.email }}</td>
+            <td class="px-3 py-2">{{ ROLE_LABEL[u.role] }}</td>
+            <td class="px-3 py-2 font-mono">{{ u.studentCode ?? '-' }}</td>
+            <td class="px-3 py-2">{{ u.cohortName ?? '-' }}</td>
+            <td class="px-3 py-2">
+              <UBadge v-if="!u.isActive" color="neutral" variant="subtle" label="ปิดใช้งาน" />
+              <UBadge v-else-if="u.locked" color="error" variant="subtle" label="ล็อกอยู่" />
+              <UBadge v-else color="success" variant="subtle" label="ใช้งาน" />
+            </td>
+          </tr>
+          <tr v-if="!data?.items.length">
+            <td colspan="6" class="px-3 py-6 text-center text-muted">
+              {{ status === 'pending' ? 'กำลังโหลด...' : 'ไม่พบผู้ใช้' }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="mt-4 flex items-center justify-between gap-3">
+      <p class="text-sm text-muted">ทั้งหมด {{ data?.total ?? 0 }} คน</p>
+      <div class="flex items-center gap-2">
+        <UButton
+          label="ก่อนหน้า"
+          color="neutral"
+          variant="outline"
+          class="min-h-11"
+          :disabled="page <= 1"
+          @click="page--"
+        />
+        <span class="text-sm">หน้า {{ page }} / {{ lastPage }}</span>
+        <UButton
+          label="ถัดไป"
+          color="neutral"
+          variant="outline"
+          class="min-h-11"
+          :disabled="page >= lastPage"
+          @click="page++"
+        />
+      </div>
+    </div>
+  </UContainer>
+</template>
