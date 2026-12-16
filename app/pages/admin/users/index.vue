@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ROLES } from '#shared/schemas/auth'
+import { GROUP_LABEL, OVERVIEW_GROUPS, type OverviewGroup } from '#shared/schemas/overview'
 import { USERS_DEFAULT_LIMIT, type AdminUserPage } from '#shared/schemas/user-admin'
 
 useHead({ title: 'จัดการผู้ใช้ | JodJob' })
@@ -19,7 +20,21 @@ const cohortItems = computed(() => [
   ...(cohortList.value ?? []).map((c) => ({ label: c.name, value: c.id }))
 ])
 
-const filters = reactive({ q: '', role: ALL, cohortId: ALL })
+// ตัวกรองเริ่มต้นจาก URL (ลิงก์จากหน้าภาพรวม ADM-6)
+const route = useRoute()
+const fromQuery = (key: string) => (typeof route.query[key] === 'string' ? route.query[key] : '')
+const initialRole = fromQuery('role')
+const filters = reactive({
+  q: '',
+  role: (ROLES as readonly string[]).includes(initialRole) ? initialRole : ALL,
+  cohortId: fromQuery('cohortId') || ALL
+})
+const initialGroup = fromQuery('group')
+const group = ref<OverviewGroup | undefined>(
+  (OVERVIEW_GROUPS as readonly string[]).includes(initialGroup)
+    ? (initialGroup as OverviewGroup)
+    : undefined
+)
 const page = ref(1)
 // พิมพ์คำค้นแล้วรอ 300ms ค่อยยิง API
 const q = ref('')
@@ -37,10 +52,11 @@ const query = computed(() => ({
   q: q.value.trim() || undefined,
   role: filters.role === ALL ? undefined : filters.role,
   cohortId: filters.cohortId === ALL ? undefined : filters.cohortId,
+  group: group.value,
   page: page.value,
   limit: USERS_DEFAULT_LIMIT
 }))
-watch([q, () => filters.role, () => filters.cohortId], () => (page.value = 1))
+watch([q, () => filters.role, () => filters.cohortId, group], () => (page.value = 1))
 
 const { data, error, status } = await useFetch<AdminUserPage>('/api/admin/users', { query })
 const loadError = computed(() =>
@@ -73,6 +89,12 @@ const lastPage = computed(() =>
       <UFormField label="รุ่น" name="cohortId">
         <USelect v-model="filters.cohortId" :items="cohortItems" class="w-44" />
       </UFormField>
+    </div>
+
+    <div v-if="group" class="mb-5 flex flex-wrap items-center gap-2">
+      <span class="text-sm">กลุ่มจากหน้าภาพรวม:</span>
+      <UBadge color="neutral" variant="subtle" :label="GROUP_LABEL[group]" />
+      <UButton label="ล้างกลุ่ม" variant="link" class="min-h-11 px-0" @click="group = undefined" />
     </div>
 
     <UAlert

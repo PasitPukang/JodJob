@@ -6,6 +6,7 @@ import { and, count, desc, eq, ilike, or, type SQL } from 'drizzle-orm'
 import { createError, getRequestHeader, getRouterParam, type H3Event } from 'h3'
 import { z } from 'zod'
 import type { Role } from '../../shared/schemas/auth'
+import { todayInBangkok } from '../../shared/schemas/log'
 import type {
   AdminUserItem,
   AdminUserPage,
@@ -17,6 +18,7 @@ import { cohorts, companies, sessions, students, users } from '../db/schema'
 import { recordAudit } from './audit'
 import { isLocked } from './auth'
 import { generatePassword } from './import'
+import { groupCondition, trackedStudent } from './overview'
 
 // ---------- ฟังก์ชันล้วน (unit test) ----------
 
@@ -109,6 +111,7 @@ export async function listUsers(
   const where: SQL | undefined = and(
     query.role ? eq(users.role, query.role) : undefined,
     query.cohortId ? eq(students.cohortId, query.cohortId) : undefined,
+    query.group ? and(trackedStudent, groupCondition(query.group, todayInBangkok(now))) : undefined,
     pattern
       ? or(
           ilike(users.name, pattern),
