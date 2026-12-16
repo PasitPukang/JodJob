@@ -1,0 +1,65 @@
+// Zod schema และชนิดข้อมูลของรูปเล่มฉบับร่าง (RPT-1) ใช้ร่วมกันทั้งหน้า /student/report และ server
+// สัญญา API ดู docs/api/reports.md
+import { z } from 'zod'
+import type { PresentationHighlight, PresentationSkill, PresentationWeek } from './presentation'
+
+export const REPORT_TEXT_MAX = 5000
+
+const reportText = (label: string) =>
+  z
+    .string({ error: `${label}ต้องเป็นข้อความ` })
+    .trim()
+    .max(REPORT_TEXT_MAX, { error: `${label}ยาวเกิน ${REPORT_TEXT_MAX} ตัวอักษร` })
+
+// PUT /api/me/report ส่งเฉพาะช่องที่แก้ ต้องมีอย่างน้อย 1 ช่อง ไม่รับ studentId หรือ field อื่น
+export const reportUpdateSchema = z
+  .strictObject({
+    acknowledgement: reportText('กิตติกรรมประกาศ').optional(),
+    conclusion: reportText('บทสรุป').optional()
+  })
+  .refine((v) => v.acknowledgement !== undefined || v.conclusion !== undefined, {
+    error: 'ไม่มีข้อมูลที่ต้องแก้'
+  })
+
+export type ReportUpdateInput = z.input<typeof reportUpdateSchema>
+export type ReportUpdateBody = z.output<typeof reportUpdateSchema>
+
+export type ReportStatus = 'draft' | 'submitted' | 'revise' | 'approved'
+
+// แก้ได้เฉพาะ draft และ revise (submitted/approved แก้ไม่ได้)
+export const isReportEditable = (status: ReportStatus): boolean =>
+  status === 'draft' || status === 'revise'
+
+export interface ReportCover {
+  studentName: string
+  studentCode: string
+  position: string | null
+  cohortName: string
+  startDate: string
+  endDate: string
+  facultyName: string
+  departmentName: string
+  advisorName: string | null
+  company: { name: string; address: string | null } | null
+}
+
+// คำนวณจากบันทึกล่าสุดทุกครั้งที่อ่าน ไม่เก็บใน DB (เก็บแค่ acknowledgement/conclusion/version/status)
+export interface ReportBook {
+  id: string
+  version: number
+  status: ReportStatus
+  editable: boolean
+  updatedAt: string
+  acknowledgement: string
+  conclusion: string
+  cover: ReportCover
+  totalHours: number
+  totalLogs: number
+  weeks: PresentationWeek[]
+  skills: PresentationSkill[]
+  appendix: PresentationHighlight[]
+}
+
+export interface ReportResponse {
+  report: ReportBook | null
+}
