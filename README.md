@@ -121,6 +121,8 @@ npm run db:seed          # ลบข้อมูลเดิมแล้วใ�
 
 secrets ที่ต้องตั้ง (Settings → Environments → `production` → Secrets) เมื่อจะใช้ deploy: `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY` (private key) และ `DEPLOY_SSH_FINGERPRINT` (ไม่บังคับแต่แนะนำ: fingerprint ของ host key VPS ดูได้จาก `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` ใช้กัน MITM) และบน VPS ต้องมี `/opt/jodjob/docker-compose.yml` ที่ใช้ image จาก ghcr.io (compose ในรีโปนี้เป็นของ dev ใช้ตรง ๆ ไม่ได้) ถ้า package เป็น private ต้อง `docker login ghcr.io` บน VPS ด้วย
 
+ความปลอดภัยตอน deploy: แอปตั้ง security headers เองทุก route (ดู `docs/api/auth.md` หัวข้อ Security headers และ rate limit) แต่ไม่ตั้ง HSTS ให้ reverse proxy ที่ทำ TLS ตั้ง `Strict-Transport-Security: max-age=31536000` และ rate limit ของ login นับตาม IP ของ socket ถ้ามี proxy อยู่หน้าแอปต้องตั้งให้แอปเห็น IP จริงก่อน (รายละเอียดในเอกสารเดียวกัน)
+
 ### Dependabot
 
 `.github/dependabot.yml` ตรวจ npm และ GitHub Actions ทุกสัปดาห์ เปิด PR ได้พร้อมกันไม่เกิน 5 และรวม minor/patch เป็น PR เดียว

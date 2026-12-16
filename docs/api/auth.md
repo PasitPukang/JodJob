@@ -40,6 +40,7 @@ Body (JSON) ตรวจด้วย `loginSchema`:
 | 415    | `{ message: 'ต้องส่งข้อมูลเป็น JSON' }` | Content-Type ไม่ใช่ `application/json` |
 | 401    | `{ message: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง' }`                                | ไม่พบอีเมล รหัสผิด หรือบัญชีถูกปิดใช้งาน (ข้อความเดียวกันทุกกรณี)       |
 | 423    | `{ message: 'บัญชีถูกล็อกชั่วคราว ลองใหม่ใน N นาที', retryAfterMinutes: N }` | บัญชีถูกล็อกอยู่ หรือเพิ่งใส่รหัสผิดครบ 5 ครั้ง (มี header `Retry-After` เป็นวินาที) |
+| 429    | `{ message: 'ลองบ่อยเกินไป กรุณารอ N วินาทีแล้วลองใหม่', data: { retryAfterSeconds: N } }` | เกิน rate limit (ดูหัวข้อด้านล่าง) มี header `Retry-After` เป็นวินาที |
 
 `redirectTo`:
 
@@ -90,6 +91,8 @@ Body (JSON) ตรวจด้วย `loginSchema`:
 | 400    | `{ message, data: { issues } }` หรือ `{ message: 'รหัสผ่านเดิมไม่ถูกต้อง' }` | input ผิด หรือรหัสเดิมผิด |
 | 401    | `{ message: 'กรุณาเข้าสู่ระบบ' }`             | ไม่มี session                          |
 | 423    | `{ message, data: { retryAfterMinutes } }`  | บัญชีถูกล็อก (รหัสเดิมผิดนับรวมกับ login ครบ 5 ครั้ง) |
+| 429    | `{ message, data: { retryAfterSeconds } }`  | เรียกเกิน 10 ครั้งต่อนาทีต่อผู้ใช้ (มี `Retry-After`) |
+| 500    | `{ message: 'เปลี่ยนรหัสผ่านไม่สำเร็จ' }`       | ฐานข้อมูลผิดพลาด (log แค่รหัส error ไม่มี params) |
 | 415    | `{ message: 'ต้องส่งข้อมูลเป็น JSON' }`       | content-type ไม่ใช่ JSON               |
 
 เปลี่ยนสำเร็จแล้วลบทุก session ของผู้ใช้ และออก session id ใหม่ให้ cookie ปัจจุบัน
@@ -106,12 +109,44 @@ API ที่เรียกได้มีแค่ `GET /api/auth/me`, `POST /
 
 | action           | actor_id    | detail                                                          |
 | ---------------- | ----------- | --------------------------------------------------------------- |
-| `login_success`  | ผู้ใช้        | `{ sessionId }`                                                 |
+| `login_success`  | ผู้ใช้        | `{ sessionRef }` (8 ตัวแรกของ sha256 ของ session id ย้อนกลับไม่ได้) |
 | `login_failed`   | ผู้ใช้หรือ null | `{ reason: 'wrong_password' \| 'locked' \| 'inactive' \| 'unknown_email', attempt?, email? }` |
 | `account_locked` | ผู้ใช้        | `{ minutes: 15, lockedUntil }`                                  |
-| `logout`         | ผู้ใช้        | `{ sessionId }`                                                 |
+| `logout`         | ผู้ใช้        | `{ sessionRef }` (ค่าเดียวกับ `login_success` ของ session นั้น)     |
 | `password_changed` | ผู้ใช้      | `{ firstChange }`                                               |
 | `password_change_failed` | ผู้ใช้ | `{ reason: 'wrong_password' \| 'locked' }`                     |
+
+แถวเก่าก่อน QA-2 เก็บ `{ sessionId }` เต็ม หน้า audit ยังปิดบังเหลือ 4 ตัวแรกเหมือนเดิม
+
+## Security headers และ rate limit (QA-2)
+
+Security headers ตั้งทุก route ผ่าน `routeRules` ใน `nuxt.config.ts` (ค่าอยู่ที่ `server/services/security-headers.ts`):
+
+| header                    | ค่า                                    |
+| ------------------------- | -------------------------------------- |
+| `X-Frame-Options`         | `DENY` (dev: `SAMEORIGIN` ให้ Nuxt DevTools) |
+| `Content-Security-Policy` | `frame-ancestors 'none'` (dev: `'self'`) |
+| `X-Content-Type-Options`  | `nosniff`                              |
+| `Referrer-Policy`         | `same-origin`                          |
+| `Permissions-Policy`      | `camera=(), microphone=()` (ไม่ปิด geolocation เผื่องานแผนที่) |
+
+- route rules ตั้งก่อน handler ทำงาน route ที่ตั้งเองเข้มกว่า (`GET /api/attachments/:id` ใช้ `CSP: sandbox; default-src 'none'`) จึงเขียนทับได้
+- ยังไม่มี `script-src` เพราะ Nuxt ฝัง payload เป็น inline script
+- HSTS ไม่ได้ตั้งในแอป ให้ reverse proxy ที่ทำ TLS ตั้ง (ดู README หัวข้อ CD)
+
+Rate limit (`server/services/rate-limit.ts`) แบบ sliding window ในหน่วยความจำ ตรวจก่อนแตะฐานข้อมูลหรือ argon2:
+
+| route                              | key                               | เพดาน            |
+| ---------------------------------- | --------------------------------- | ---------------- |
+| `POST /api/auth/login`             | IP (`requestIp`)                  | 20 ครั้ง / 1 นาที |
+| `POST /api/auth/login`             | อีเมล (trim + ตัวพิมพ์เล็ก)          | 20 ครั้ง / 1 นาที |
+| `POST /api/auth/change-password`   | user id                           | 10 ครั้ง / 1 นาที |
+
+- นับทุกครั้งที่ลอง (ถูกหรือผิด) ครั้งที่ถูกปฏิเสธด้วย 429 ไม่นับ แยกจากการล็อกบัญชีใน DB ซึ่งยังทำงานเหมือนเดิม
+- เพดานต่ออีเมลเท่ากับค่าสูงสุดของ `maxFailedAttempts` (20) และช่วงเวลาเท่าค่าต่ำสุดของ `lockMinutes` (1 นาที) คนอื่นจึงกันเจ้าของบัญชีออกด้วยด่านนี้ได้ไม่เร็วและไม่นานกว่าการล็อกบัญชี
+- เก็บ key ได้ไม่เกิน 10,000 ต่อ limiter เกินแล้วล้าง key หมดอายุก่อน แล้วทิ้ง key ที่ไม่ได้ใช้นานสุด
+- ข้อจำกัด: นับแยกต่อ process (restart แล้วนับใหม่ รันหลาย instance แต่ละตัวนับเอง)
+- ข้อจำกัด: `requestIp` ใช้ IP ของ socket ไม่เชื่อ `X-Forwarded-For` ถ้าวาง reverse proxy ไว้หน้าแอป ทุกคนจะได้ IP ของ proxy และใช้เพดาน 20 ครั้ง/นาทีร่วมกัน ก่อนเปิดใช้หลัง proxy ต้องให้ `requestIp` อ่าน IP จริงจาก proxy ที่ไว้ใจได้ (`getRequestIP(event, { xForwardedFor: true })` เฉพาะเมื่อแอปรับ connection จาก proxy เท่านั้น ไม่งั้นผู้โจมตีปลอม header ได้)
 
 ## สิทธิ์ตาม role และข้อมูลนักศึกษา (AUTH-3)
 

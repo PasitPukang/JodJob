@@ -1,6 +1,7 @@
 import { loginSchema } from '../../../shared/schemas/auth'
 import { useDb } from '../../db'
 import { deleteSession, isJsonContentType, login, loginResponse } from '../../services/auth'
+import { enforceRateLimit, loginEmailLimiter, loginIpLimiter } from '../../services/rate-limit'
 
 // POST /api/auth/login (AUTH-1) เปิดให้ทุกคนเรียกได้ เพราะยังไม่มี session
 export default defineEventHandler(async (event) => {
@@ -8,6 +9,9 @@ export default defineEventHandler(async (event) => {
   if (!isJsonContentType(getRequestHeader(event, 'content-type'))) {
     throw createError({ statusCode: 415, message: 'ต้องส่งข้อมูลเป็น JSON' })
   }
+  // rate limit ก่อนแตะ DB หรือ argon2 (แยกจากการล็อกบัญชีใน DB ซึ่งยังทำงานเหมือนเดิม)
+  const ip = requestIp(event)
+  enforceRateLimit(event, loginIpLimiter, ip ?? 'unknown')
   const parsed = loginSchema.safeParse(await readBody(event).catch(() => undefined))
   if (!parsed.success) {
     throw createError({
@@ -17,7 +21,9 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  const result = await login(useDb(), parsed.data, { ip: requestIp(event) })
+  enforceRateLimit(event, loginEmailLimiter, parsed.data.email.trim().toLowerCase())
+
+  const result = await login(useDb(), parsed.data, { ip })
   const { status, body } = loginResponse(result)
 
   if (result.kind === 'ok') {

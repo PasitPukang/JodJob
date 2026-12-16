@@ -5,6 +5,7 @@ import {
 } from '../../../shared/schemas/auth'
 import { useDb } from '../../db'
 import { changePassword, isJsonContentType, lockedMessage, redirectFor } from '../../services/auth'
+import { enforceRateLimit, passwordChangeLimiter } from '../../services/rate-limit'
 import { getSettings } from '../../services/settings'
 
 // POST /api/auth/change-password (AUTH-2) เรียกได้แม้ยังไม่เปลี่ยนรหัสครั้งแรก
@@ -14,6 +15,7 @@ export default defineEventHandler(async (event): Promise<ChangePasswordResponse>
     throw createError({ statusCode: 415, message: 'ต้องส่งข้อมูลเป็น JSON' })
   }
   const user = await requireLogin(event)
+  enforceRateLimit(event, passwordChangeLimiter, user.id)
   const parsed = changePasswordSchema.safeParse(await readBody(event).catch(() => undefined))
   if (!parsed.success) {
     throw createError({

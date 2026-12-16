@@ -20,6 +20,7 @@ import type { Db } from '../db'
 import { cohorts, companies, presentationSlots, sessions, students, users } from '../db/schema'
 import { recordAudit } from './audit'
 import { isLocked } from './auth'
+import { failWithoutParams } from './db-errors'
 import { generatePassword } from './import'
 import { groupCondition, trackedStudent } from './overview'
 
@@ -352,47 +353,52 @@ export async function resetUserPassword(
 > {
   const password = generatePassword()
   const passwordHash = await hash(password)
-  return db.transaction(async (tx) => {
-    const { row, actor } = await lockForChange(tx, id, actorId, actorRole)
-    if (!row) return { kind: 'not_found' as const }
-    // รหัสของตัวเองเปลี่ยนที่ /change-password
-    if (row.id === actorId) return { kind: 'self' as const }
-    if (!canManage(actor, row)) return { kind: 'forbidden' as const }
+  try {
+    return await db.transaction(async (tx) => {
+      const { row, actor } = await lockForChange(tx, id, actorId, actorRole)
+      if (!row) return { kind: 'not_found' as const }
+      // รหัสของตัวเองเปลี่ยนที่ /change-password
+      if (row.id === actorId) return { kind: 'self' as const }
+      if (!canManage(actor, row)) return { kind: 'forbidden' as const }
 
-    await tx
-      .update(users)
-      .set({
-        passwordHash,
-        mustChangePassword: true,
-        failedAttempts: 0,
-        lockedUntil: null
-      })
-      .where(eq(users.id, id))
-    const revoked = await tx
-      .delete(sessions)
-      .where(eq(sessions.userId, id))
-      .returning({ id: sessions.id })
-    await recordAudit(
-      tx,
-      'password_reset',
-      {
-        actorId,
-        targetType: 'user',
-        targetId: id,
-        detail: {
-          before: {
-            mustChangePassword: row.mustChangePassword,
-            failedAttempts: row.failedAttempts,
-            lockedUntil: row.lockedUntil?.toISOString() ?? null
-          },
-          after: { mustChangePassword: true, failedAttempts: 0, lockedUntil: null },
-          sessionsRevoked: revoked.length
-        }
-      },
-      ip
-    )
-    return { kind: 'ok' as const, user: (await getUser(tx, id, now))!, password }
-  })
+      await tx
+        .update(users)
+        .set({
+          passwordHash,
+          mustChangePassword: true,
+          failedAttempts: 0,
+          lockedUntil: null
+        })
+        .where(eq(users.id, id))
+      const revoked = await tx
+        .delete(sessions)
+        .where(eq(sessions.userId, id))
+        .returning({ id: sessions.id })
+      await recordAudit(
+        tx,
+        'password_reset',
+        {
+          actorId,
+          targetType: 'user',
+          targetId: id,
+          detail: {
+            before: {
+              mustChangePassword: row.mustChangePassword,
+              failedAttempts: row.failedAttempts,
+              lockedUntil: row.lockedUntil?.toISOString() ?? null
+            },
+            after: { mustChangePassword: true, failedAttempts: 0, lockedUntil: null },
+            sessionsRevoked: revoked.length
+          }
+        },
+        ip
+      )
+      return { kind: 'ok' as const, user: (await getUser(tx, id, now))!, password }
+    })
+  } catch (e) {
+    // update มี password hash ใน params ห้ามโยน error ดิบไปลง log
+    failWithoutParams(e, 'reset password failed', 'รีเซ็ตรหัสผ่านไม่สำเร็จ')
+  }
 }
 
 // ปลดล็อกบัญชีที่ใส่รหัสผิดเกินกำหนด (บัญชี admin/superadmin เฉพาะซูเปอร์แอดมิน)
@@ -525,7 +531,8 @@ export async function createAdminUser(
     })
   } catch (e) {
     if (isUniqueViolation(e)) return { kind: 'email_taken' }
-    throw e
+    // insert มี password hash ใน params ห้ามโยน error ดิบไปลง log
+    failWithoutParams(e, 'create user failed', 'สร้างบัญชีไม่สำเร็จ')
   }
 }
 
@@ -561,6 +568,7 @@ export async function createFirstSuperadmin(
     })
   } catch (e) {
     if (isUniqueViolation(e)) return { kind: 'email_taken' }
-    throw e
+    // insert มี password hash ใน params ห้ามโยน error ดิบไปลง log
+    failWithoutParams(e, 'create user failed', 'สร้างบัญชีไม่สำเร็จ')
   }
 }
