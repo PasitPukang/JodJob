@@ -20,6 +20,8 @@ export type AuditEvent =
   | 'advisor_changed'
   | 'company_created'
   | 'company_updated'
+  | 'slot_created'
+  | 'slot_booked'
 
 export interface AuditEntry {
   actorId?: string | null
