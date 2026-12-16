@@ -90,6 +90,16 @@ export const systemSettings = pgTable('system_settings', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
 })
 
+// ---------- วันหยุด (SYS-3) ----------
+
+// หนึ่งแถวต่อวัน วันที่อยู่ในตารางนี้ไม่นับเป็นวันขาด (workdaysBetween และ missingDays ใน overview)
+export const holidays = pgTable('holidays', {
+  date: date('date').primaryKey(),
+  name: varchar('name', { length: 200 }).notNull(),
+  createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+})
+
 // ---------- รุ่น บริษัท นักศึกษา ----------
 
 export const cohorts = pgTable(

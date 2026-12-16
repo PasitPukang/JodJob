@@ -5,18 +5,21 @@ import { cohorts, logEntries, students, users } from '../db/schema'
 import type { AdvisorStudent, AdvisorStudentDetail } from '../../shared/schemas/advisor'
 import type { LogResponse } from '../../shared/schemas/log'
 import { workdaysBetween } from '../utils/workdays'
+import { listHolidayDates } from './holidays'
 import { getLog } from './logs'
 import { getSummary } from './summary'
 
 // วันขาด = วันทำงานในช่วงฝึกงาน (วันเริ่มรุ่นถึงวันนี้ ไม่เกินวันจบรุ่น) ที่ยังไม่มีบันทึก
 // นิยามเดียวกับ getSummary (LOG-3) บันทึกที่อยู่นอกช่วงหรือวันเสาร์อาทิตย์ไม่นับเป็นวันที่เขียนแล้ว
+// วันหยุด (SYS-3) ไม่นับเป็นวันทำงาน ต้องตรงกับ missingDays ใน services/overview.ts
 export function countMissing(
   startDate: string,
   endDate: string,
   today: string,
-  loggedDates: string[]
+  loggedDates: string[],
+  holidays: ReadonlySet<string> = new Set()
 ): { workdays: number; missingDays: number } {
-  const days = workdaysBetween(startDate, today < endDate ? today : endDate)
+  const days = workdaysBetween(startDate, today < endDate ? today : endDate, holidays)
   const has = new Set(loggedDates)
   return { workdays: days.length, missingDays: days.filter((d) => !has.has(d)).length }
 }
@@ -54,6 +57,9 @@ export async function listAdvisedStudents(
     .where(and(eq(students.advisorId, advisorId), eq(users.isActive, true)))
     .groupBy(students.id, users.name, cohorts.startDate, cohorts.endDate)
 
+  // วันหยุดของทุกคนใน query เดียว: ตั้งแต่วันเริ่มรุ่นที่เก่าสุดถึงวันนี้
+  const earliest = rows.reduce((m, r) => (r.startDate < m ? r.startDate : m), today)
+  const holidays = rows.length ? await listHolidayDates(db, earliest, today) : new Set<string>()
   return sortByMissing(
     rows.map((r) => ({
       id: r.id,
@@ -61,7 +67,7 @@ export async function listAdvisedStudents(
       studentCode: r.studentCode,
       totalHours: r.totalHours,
       lastLogDate: r.loggedDates.reduce<string | null>((m, d) => (m && m > d ? m : d), null),
-      ...countMissing(r.startDate, r.endDate, today, r.loggedDates)
+      ...countMissing(r.startDate, r.endDate, today, r.loggedDates, holidays)
     }))
   )
 }

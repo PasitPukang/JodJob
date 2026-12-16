@@ -18,13 +18,18 @@ export function countWorkdays(start: Date, end: Date): number {
 
 // วันทำงาน (จันทร์–ศุกร์) จาก start ถึง end รวมทั้งสองวัน รับและคืน YYYY-MM-DD (LOG-3)
 // คิดด้วย UTC ล้วน จึงไม่ขึ้นกับ timezone ของเซิร์ฟเวอร์
-// shortcut: ยังไม่ตัดวันหยุดนักขัตฤกษ์ ถ้าต้องตัดให้เพิ่มตารางวันหยุดแล้วกรองที่นี่
-export function workdaysBetween(start: string, end: string): string[] {
+// holidays (SYS-3): วันหยุดที่ไม่นับเป็นวันทำงาน ผู้เรียกโหลดจาก listHolidayDates เฉพาะช่วงที่ใช้
+export function workdaysBetween(
+  start: string,
+  end: string,
+  holidays: ReadonlySet<string> = new Set()
+): string[] {
   const out: string[] = []
   const last = new Date(`${end}T00:00:00Z`)
   for (const d = new Date(`${start}T00:00:00Z`); d <= last; d.setUTCDate(d.getUTCDate() + 1)) {
     const weekday = d.getUTCDay()
-    if (weekday !== 0 && weekday !== 6) out.push(d.toISOString().slice(0, 10))
+    const iso = d.toISOString().slice(0, 10)
+    if (weekday !== 0 && weekday !== 6 && !holidays.has(iso)) out.push(iso)
   }
   return out
 }

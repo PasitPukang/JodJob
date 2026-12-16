@@ -55,6 +55,9 @@ const menu = computed(() => [
     : []),
   ...(user.value?.role === 'superadmin'
     ? [{ to: '/superadmin/status', label: 'สถานะระบบ', hint: 'ฐานข้อมูล เวอร์ชัน และโหมดปิดปรับปรุง' }]
+    : []),
+  ...(user.value?.role === 'superadmin'
+    ? [{ to: '/superadmin/holidays', label: 'วันหยุด', hint: 'วันหยุดที่ไม่นับเป็นวันขาด นำเข้า CSV' }]
     : [])
 ])
 </script>
