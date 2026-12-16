@@ -60,8 +60,17 @@ function markSeen(date: string) {
 </script>
 
 <template>
-  <UContainer class="max-w-xl px-4 py-6">
-    <h1 class="mb-4 text-3xl font-extrabold tracking-tight">ปฏิทินบันทึก</h1>
+  <div class="mx-auto max-w-5xl px-4 py-8">
+    <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <h1 class="text-4xl font-normal text-ink">ปฏิทินบันทึก</h1>
+      <UButton
+        to="/student/today"
+        label="เขียนบันทึกวันนี้"
+        icon="i-lucide-pencil-line"
+        size="xl"
+        class="btn-primary min-h-12"
+      />
+    </div>
 
     <UAlert
       v-if="loadError"
@@ -73,99 +82,121 @@ function markSeen(date: string) {
       role="alert"
     />
 
-    <template v-if="data">
-      <dl class="mb-6 grid grid-cols-2 gap-3">
-        <div class="bg-elevated p-4">
-          <dt class="text-sm text-muted">ชั่วโมงสะสม</dt>
-          <dd class="text-3xl font-extrabold">{{ data.totalHours }}</dd>
+    <div v-if="data" class="grid gap-6 md:grid-cols-[minmax(0,1fr)_16rem]">
+      <section class="surface p-4 sm:p-6" aria-labelledby="month-heading">
+        <div class="mb-4 flex items-center justify-between">
+          <UButton
+            icon="i-lucide-chevron-left"
+            variant="ghost"
+            color="neutral"
+            size="xl"
+            class="size-11 justify-center rounded-full"
+            aria-label="เดือนก่อน"
+            @click="shiftMonth(-1)"
+          />
+          <h2 id="month-heading" class="text-xl font-medium text-ink" aria-live="polite">
+            {{ monthLabel }}
+          </h2>
+          <UButton
+            icon="i-lucide-chevron-right"
+            variant="ghost"
+            color="neutral"
+            size="xl"
+            class="size-11 justify-center rounded-full"
+            aria-label="เดือนถัดไป"
+            @click="shiftMonth(1)"
+          />
         </div>
-        <div class="p-4" :class="data.missing.length ? 'bg-error/10' : 'bg-elevated'">
-          <dt class="text-sm text-muted">วันที่ยังไม่เขียน</dt>
-          <dd class="text-3xl font-extrabold" :class="{ 'text-error': data.missing.length }">
+
+        <ol :key="month" class="grid grid-cols-7 gap-1.5 text-center" role="list">
+          <li v-for="w in weekdays" :key="w" class="pb-2 text-sm text-ink-2" aria-hidden="true">
+            {{ w }}
+          </li>
+          <li
+            v-for="(c, i) in cells"
+            :key="c?.date ?? `blank-${i}`"
+            class="cal-cell h-16"
+            :style="{ '--i': i }"
+          >
+            <button
+              v-if="c"
+              type="button"
+              :disabled="c.state !== 'logged'"
+              :aria-pressed="selected === c.date"
+              class="group flex h-full w-full flex-col items-center justify-start gap-0.5 pt-1 text-sm tabular-nums enabled:cursor-pointer"
+              :aria-label="`${c.day} ${stateLabel[c.state]}${c.hours !== undefined ? ` ${c.hours} ชั่วโมง` : ''}${unread.has(c.date) ? ' มีคอมเมนต์ใหม่' : ''}`"
+              @click="selected = c.date"
+            >
+              <span
+                class="relative grid size-9 place-items-center rounded-full sm:size-10"
+                :class="{
+                  'bg-mint text-ink': c.state === 'logged',
+                  'bg-rose font-medium text-missing': c.state === 'missing',
+                  'text-ink-2': c.state === 'none',
+                  'ring-2 ring-ink': c.date === today || selected === c.date,
+                  'group-enabled:group-hover:ring-2 group-enabled:group-hover:ring-signal':
+                    c.date !== today && selected !== c.date
+                }"
+              >
+                {{ c.day }}
+                <span
+                  v-if="unread.has(c.date)"
+                  class="absolute -top-0.5 -left-0.5 size-2.5 rounded-full bg-missing"
+                  aria-hidden="true"
+                />
+                <UIcon
+                  v-if="c.state === 'logged' && isLocked(c.date, null, today)"
+                  name="i-lucide-lock"
+                  class="absolute -top-0.5 -right-0.5 size-3 text-ink-2"
+                  aria-hidden="true"
+                />
+              </span>
+              <span v-if="c.hours !== undefined" class="text-xs text-ink-2">{{ c.hours }} ชม.</span>
+            </button>
+          </li>
+        </ol>
+
+        <section v-if="selected" class="surface mt-6 p-5">
+          <p class="mb-2 font-medium text-ink">บันทึกวันที่ {{ selected }}</p>
+          <CommentThread
+            :key="selected"
+            :endpoint="`/api/logs/${selected}/comments`"
+            @seen="markSeen(selected)"
+          />
+        </section>
+
+        <p class="mt-4 flex flex-wrap gap-4 text-sm text-ink-2">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="inline-block size-3 rounded-full bg-rose" />ยังไม่เขียน
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="inline-block size-3 rounded-full bg-mint" />เขียนแล้ว
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <UIcon name="i-lucide-lock" class="size-3" aria-hidden="true" />ล็อกแล้ว
+          </span>
+        </p>
+      </section>
+
+      <dl class="grid grid-cols-2 gap-3 self-start md:grid-cols-1">
+        <div class="rounded-[var(--radius-card)] bg-mint p-5">
+          <dt class="text-sm text-ink-2">ชั่วโมงสะสม</dt>
+          <dd class="mt-2 text-4xl font-normal text-ink tabular-nums">{{ data.totalHours }}</dd>
+        </div>
+        <div
+          class="rounded-[var(--radius-card)] p-5"
+          :class="data.missing.length ? 'bg-rose' : 'bg-paper-2'"
+        >
+          <dt class="text-sm text-ink-2">วันที่ยังไม่เขียน</dt>
+          <dd
+            class="mt-2 text-4xl font-normal tabular-nums"
+            :class="data.missing.length ? 'text-missing' : 'text-ink'"
+          >
             {{ data.missing.length }}
-            <span class="text-base font-normal text-muted">จาก {{ data.workdays }} วันทำงาน</span>
+            <span class="block text-sm text-ink-2">จาก {{ data.workdays }} วันทำงาน</span>
           </dd>
         </div>
       </dl>
-
-      <div class="mb-3 flex items-center justify-between">
-        <UButton
-          icon="i-lucide-chevron-left"
-          variant="ghost"
-          size="xl"
-          aria-label="เดือนก่อน"
-          @click="shiftMonth(-1)"
-        />
-        <h2 class="text-lg font-bold" aria-live="polite">{{ monthLabel }}</h2>
-        <UButton
-          icon="i-lucide-chevron-right"
-          variant="ghost"
-          size="xl"
-          aria-label="เดือนถัดไป"
-          @click="shiftMonth(1)"
-        />
-      </div>
-
-      <ol class="grid grid-cols-7 gap-1 text-center" role="list">
-        <li v-for="w in weekdays" :key="w" class="pb-1 text-xs text-muted" aria-hidden="true">
-          {{ w }}
-        </li>
-        <li v-for="(c, i) in cells" :key="c?.date ?? `blank-${i}`" class="aspect-square">
-          <button
-            v-if="c"
-            type="button"
-            :disabled="c.state !== 'logged'"
-            :aria-pressed="selected === c.date"
-            class="flex h-full w-full flex-col items-center justify-center text-sm enabled:cursor-pointer enabled:hover:ring-2 enabled:hover:ring-inset"
-            :class="{
-              'bg-success/15': c.state === 'logged',
-              'bg-error text-inverted font-bold': c.state === 'missing',
-              'text-muted': c.state === 'none',
-              'ring-2 ring-inset ring-default': c.date === today || selected === c.date
-            }"
-            :aria-label="`${c.day} ${stateLabel[c.state]}${c.hours !== undefined ? ` ${c.hours} ชั่วโมง` : ''}${unread.has(c.date) ? ' มีคอมเมนต์ใหม่' : ''}`"
-            @click="selected = c.date"
-          >
-            <span class="relative">
-              {{ c.day }}
-              <span
-                v-if="unread.has(c.date)"
-                class="absolute -top-1 -right-2 size-2 rounded-full bg-error"
-                aria-hidden="true"
-              />
-            </span>
-            <span v-if="c.hours !== undefined" class="text-xs">{{ c.hours }} ชม.</span>
-            <UIcon
-              v-if="c.state === 'logged' && isLocked(c.date, null, today)"
-              name="i-lucide-lock"
-              class="size-3 text-muted"
-              aria-hidden="true"
-            />
-          </button>
-        </li>
-      </ol>
-
-      <section v-if="selected" class="mt-6 border border-default p-4">
-        <p class="mb-2 font-bold">บันทึกวันที่ {{ selected }}</p>
-        <CommentThread
-          :key="selected"
-          :endpoint="`/api/logs/${selected}/comments`"
-          @seen="markSeen(selected)"
-        />
-      </section>
-
-      <p class="mt-4 flex flex-wrap gap-4 text-sm text-muted">
-        <span><span class="mr-1 inline-block size-3 bg-error align-middle" />ยังไม่เขียน</span>
-        <span><span class="mr-1 inline-block size-3 bg-success/30 align-middle" />เขียนแล้ว</span>
-      </p>
-
-      <UButton
-        to="/student/today"
-        label="เขียนบันทึกวันนี้"
-        block
-        size="xl"
-        class="mt-6 min-h-12 rounded-none bg-safety font-bold text-[#111] hover:bg-safety/85"
-      />
-    </template>
-  </UContainer>
+    </div>
+  </div>
 </template>

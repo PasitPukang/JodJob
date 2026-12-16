@@ -1,28 +1,13 @@
 <script setup lang="ts">
-useHead({ title: 'JodJob' })
-
-const links = [
-  { label: 'นักศึกษา', to: '/student', icon: 'i-lucide-graduation-cap' },
-  { label: 'อาจารย์', to: '/advisor', icon: 'i-lucide-user-check' },
-  { label: 'แอดมิน', to: '/admin', icon: 'i-lucide-shield' }
-]
+// หน้าแรกไม่มีให้เลือกบทบาท: ล็อกอินแล้วไปหน้าของบทบาทตัวเอง ยังไม่ล็อกอินไปหน้า login
+definePageMeta({
+  middleware: () => {
+    const { user } = useUserSession()
+    return navigateTo(user.value ? `/${user.value.role}` : '/login', { replace: true })
+  }
+})
 </script>
 
 <template>
-  <UContainer class="flex min-h-screen flex-col items-center justify-center gap-8 text-center">
-    <div class="space-y-2">
-      <h1 class="text-5xl font-bold">JodJob</h1>
-      <p class="text-lg text-muted">จดวันละนาที จนจบฝึกงาน</p>
-    </div>
-    <div class="flex flex-wrap justify-center gap-3">
-      <UButton
-        v-for="link in links"
-        :key="link.to"
-        :to="link.to"
-        :label="link.label"
-        :icon="link.icon"
-        size="lg"
-      />
-    </div>
-  </UContainer>
+  <div />
 </template>

@@ -1,0 +1,72 @@
+/* สีและฟอนต์อยู่ใน @theme static เพื่อให้ใช้เป็น utility ได้ (bg-paper, text-ink, bg-mint) ค่าอื่นอยู่ใน :root
+   แนว: มินิมอล โค้งมน การ์ดพาสเทล ปุ่มหลักยังเป็นเขียว e-office+ (#007a4d) */
+@theme static {
+  --color-paper: oklch(97.6% 0.006 80); /* #f8f6f2 พื้นหลังอุ่น */
+  --color-paper-2: oklch(100% 0 0); /* การ์ดขาว */
+  --color-paper-3: oklch(95% 0.01 80); /* #f0ece6 ช่องว่าง วันว่าง */
+  --color-ink: oklch(22% 0.01 250); /* #1a1d21 */
+  --color-ink-2: oklch(45% 0.008 250); /* #55595e */
+  --color-rule: oklch(92% 0.008 80); /* #ebe7e1 */
+  --color-accent: oklch(51.5% 0.12 158); /* #007a4d ปุ่มหลัก (ขาวบนพื้นนี้ 5.4:1) */
+  --color-accent-hover: oklch(45.6% 0.105 158);
+  --color-accent-press: oklch(40.2% 0.092 158);
+  --color-accent-ink: oklch(100% 0 0);
+  --color-signal: oklch(69.4% 0.16 158); /* #02bc77 เส้นและจุด */
+  /* พาสเทลสำหรับการ์ด ตัวหนังสือบนพื้นเหล่านี้ใช้ ink เสมอ */
+  --color-mint: oklch(93.5% 0.05 160); /* เขียนแล้ว ชั่วโมงสะสม */
+  --color-peach: oklch(93% 0.045 70);
+  --color-lilac: oklch(91.5% 0.045 290);
+  --color-rose: oklch(91.5% 0.045 15); /* ยังไม่เขียน */
+  --color-missing: oklch(50% 0.18 27); /* ตัวหนังสือแดงบน rose 5:1 */
+  /* ชื่อสีของธีมเก่าที่หน้าจาก PR ก่อนรีดีไซน์ยังใช้ (border-concrete, bg-safety + ตัวหนังสือ #111) */
+  --color-concrete: var(--color-rule);
+  --color-safety: var(--color-mint);
+  --font-display: 'Prompt', ui-sans-serif, system-ui, sans-serif;
+  --font-body: 'Prompt', ui-sans-serif, system-ui, sans-serif;
+  --radius-card: 1.5rem;
+  --radius-tile: 1rem;
+  --radius-control: 0.75rem;
+}
+
+:root {
+  --space-3xs: 2px;
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 40px;
+  --space-2xl: 64px;
+  --space-3xl: 96px;
+  --space-4xl: 144px;
+  --text-display-s: 1.44rem;
+  --text-display: 1.728rem;
+  --text-section: 1.2rem;
+  --text-title: 1rem;
+  --text-lead: 1rem;
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+  --dur-long: 420ms;
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --color-error: var(--color-missing);
+  --color-success: var(--color-accent);
+  --color-muted: oklch(50% 0.008 250); /* อ่านได้ 4.8:1 บนพื้น paper */
+  --color-focus: var(--color-accent);
+  --container: 64rem;
+  --gutter: 24px;
+  --gap-columns: 24px;
+  --z-base: 1;
+  --z-raised: 10;
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-sticky-nav: 300;
+  --z-modal: 400;
+  --z-toast: 500;
+  --z-tooltip: 600;
+  --font-outlier: var(--font-body);
+  --radius-pill: 999px;
+  --rule-hair: 1px;
+  --shadow-card: 0 1px 2px oklch(20% 0.01 80 / 0.04), 0 8px 24px oklch(20% 0.01 80 / 0.05);
+  --tracking-display: -0.02em;
+  --display-weight: 500;
+}
