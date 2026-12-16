@@ -15,6 +15,8 @@ export type AuditEvent =
   | 'user_deactivated'
   | 'password_reset'
   | 'account_unlocked'
+  | 'user_created'
+  | 'role_changed'
   | 'cohort_created'
   | 'cohort_updated'
   | 'advisor_changed'

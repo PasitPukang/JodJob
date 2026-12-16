@@ -1,13 +1,18 @@
-# API จัดการบัญชีผู้ใช้ (ADM-4)
+# API จัดการบัญชีผู้ใช้ (ADM-4, SYS-1)
 
 สัญญา API ระหว่างหน้า `/admin/users` กับ server ห้ามเปลี่ยนรูปแบบโดยไม่แก้เอกสารนี้และแจ้งทีม Frontend
 
 - Zod schema และชนิดข้อมูลอยู่ที่ `shared/schemas/user-admin.ts` ตรรกะอยู่ที่ `server/services/users-admin.ts`
-- ทุก endpoint เรียกได้เฉพาะ `admin` (`requireRole(event, 'admin')`) ไม่ใช่แอดมินได้ 403 ยังไม่ล็อกอินได้ 401
+- ทุก endpoint เรียกได้เฉพาะ `admin` (`requireRole(event, 'admin')` ซึ่ง `superadmin` ผ่านด้วย) ไม่ใช่แอดมินได้ 403 ยังไม่ล็อกอินได้ 401
+- `POST /api/admin/users` และ `POST /api/admin/users/:id/role` เรียกได้เฉพาะ `superadmin` (`requireRole(event, 'superadmin')`)
 - POST/PATCH ที่มี header `Sec-Fetch-Site` ไม่ใช่ `same-origin` ได้ 403
 - `:id` คือ `users.id` ถ้าไม่ใช่ uuid หรือไม่พบได้ 404 `{ message: 'ไม่พบผู้ใช้' }`
 - **ไม่มีการลบบัญชี** ใช้ปิดใช้งานแทน
-- แอดมินแก้ role และอีเมลไม่ได้ และปิด/เปิดใช้งาน รีเซ็ตรหัส หรือปลดล็อกบัญชี role `admin` (รวมตัวเอง) ไม่ได้ และแก้ข้อมูลแอดมินคนอื่นไม่ได้ (แก้ชื่อตัวเองได้) ได้ 403 `{ message: 'บัญชีแอดมินจัดการได้เฉพาะซูเปอร์แอดมิน' }` (SYS-1)
+- อีเมลแก้ไม่ได้ ส่วน role เปลี่ยนผ่าน `POST /:id/role` ของซูเปอร์แอดมินเท่านั้น
+- บัญชี role `admin`/`superadmin`: ปิด/เปิดใช้งาน รีเซ็ตรหัส ปลดล็อก และแก้ข้อมูล ทำได้เฉพาะซูเปอร์แอดมิน แอดมินทำได้ 403 `{ message: 'บัญชีแอดมินจัดการได้เฉพาะซูเปอร์แอดมิน' }`
+- บัญชีตัวเอง: ปิด/เปิดใช้งาน รีเซ็ตรหัส ปลดล็อก และเปลี่ยน role ไม่ได้ทุก role ได้ 403 `{ message: 'จัดการบัญชีหรือ role ของตัวเองจากหน้านี้ไม่ได้' }` (แก้ชื่อตัวเองได้ เปลี่ยนรหัสใช้ `/change-password`)
+- ต้องเหลือซูเปอร์แอดมินที่เปิดใช้งานอย่างน้อย 1 คน ปิดหรือลดสิทธิ์คนสุดท้ายได้ 409 `{ message: 'ต้องเหลือซูเปอร์แอดมินที่ใช้งานได้อย่างน้อย 1 คน' }`
+- สิทธิ์ซูเปอร์แอดมินตรวจซ้ำจากฐานข้อมูลใน transaction (ล็อกแถวซูเปอร์แอดมินที่เปิดใช้งานทุกคน FOR UPDATE เรียงตาม id) ไม่เชื่อ role ใน session อย่างเดียว ซูเปอร์แอดมินที่ถูกปิด/ลดสิทธิ์ระหว่าง request ได้ 403
 - ไม่มี `passwordHash` ในคำตอบใด ๆ
 
 ## ชนิดข้อมูล `AdminUserItem`
@@ -17,7 +22,7 @@
   id: string, // uuid
   email: string,
   name: string,
-  role: 'student' | 'advisor' | 'admin',
+  role: 'student' | 'advisor' | 'admin' | 'superadmin',
   isActive: boolean,
   mustChangePassword: boolean,
   locked: boolean, // lockedUntil ยังไม่ผ่าน
@@ -40,12 +45,57 @@
 | ชื่อ       | ชนิด   | เงื่อนไข                                                                          |
 | ---------- | ------ | --------------------------------------------------------------------------------- |
 | `q`        | string | ค้นบางส่วนของชื่อ อีเมล หรือรหัสนักศึกษา ไม่สนตัวพิมพ์ ยาวไม่เกิน 100 (`%` `_` เป็นตัวอักษรธรรมดา) |
-| `role`     | enum   | `student` `advisor` `admin`                                                       |
+| `role`     | enum   | `student` `advisor` `admin` `superadmin`                                          |
 | `cohortId` | uuid   | รุ่นของนักศึกษา                                                                    |
 | `page`     | int    | 1–1000 (ค่าเริ่มต้น 1)                                                              |
 | `limit`    | int    | 1–100 (ค่าเริ่มต้น 20)                                                              |
 
 ตอบ 200 `{ items: AdminUserItem[], total, page, limit }` หรือ 400 `{ message: 'ข้อมูลไม่ถูกต้อง', data: { issues } }`
+
+## POST `/api/admin/users` (SYS-1 เฉพาะซูเปอร์แอดมิน)
+
+สร้างบัญชีแอดมิน body ตรวจด้วย `adminCreateSchema` (strict: ส่ง `role` `password` หรือฟิลด์อื่นมาได้ 400)
+
+| ชื่อ    | ชนิด   | เงื่อนไข                                    |
+| ------- | ------ | ------------------------------------------- |
+| `email` | string | รูปแบบอีเมล ไม่เกิน 255 ตัว (trim + ตัวพิมพ์เล็ก) |
+| `name`  | string | 1–200 ตัว                                    |
+
+| status | เมื่อไร                                                                |
+| ------ | --------------------------------------------------------------------- |
+| 201    | `{ user: AdminUserItem, password: string }` (header `Cache-Control: no-store`) |
+| 400    | `{ message: 'ข้อมูลไม่ถูกต้อง', data: { issues } }`                       |
+| 403    | ไม่ใช่ซูเปอร์แอดมิน (หรือถูกลดสิทธิ์/ปิดไปแล้ว)                               |
+| 409    | `{ message: 'อีเมลนี้ถูกใช้แล้ว' }`                                         |
+
+- role เป็น `admin` เสมอ (ต้องการซูเปอร์แอดมินเพิ่มให้สร้างแล้วเปลี่ยน role)
+- รหัสเริ่มต้น 12 ตัว สุ่มด้วย `crypto.randomInt` **แสดงครั้งเดียว** `mustChangePassword=true`
+- audit `user_created` detail `{ after: { email, name, role } }` (ไม่มีรหัส)
+
+## POST `/api/admin/users/:id/role` (SYS-1 เฉพาะซูเปอร์แอดมิน)
+
+body `{ role: 'advisor' | 'admin' | 'superadmin' }` (strict) ตอบ 200 `AdminUserItem`
+
+| status | เมื่อไร                                                                    |
+| ------ | ------------------------------------------------------------------------- |
+| 400    | body ไม่ถูกต้อง หรือเป้าหมายเป็นบัญชีนักศึกษา (`'บัญชีนักศึกษาเปลี่ยน role ไม่ได้'`) |
+| 403    | ไม่ใช่ซูเปอร์แอดมิน หรือเปลี่ยน role ตัวเอง                                     |
+| 409    | ซูเปอร์แอดมินคนสุดท้าย หรืออาจารย์ที่ยังมีนักศึกษา/รอบนำเสนอผูกอยู่                   |
+
+- role เดิมซ้ำ: ตอบ 200 ไม่เปลี่ยนอะไร ไม่เขียน audit
+- เปลี่ยนแล้วลบ session ทั้งหมดของผู้ใช้ใน transaction เดียวกัน (สิทธิ์ใหม่มีผลเมื่อล็อกอินใหม่)
+- audit `role_changed` detail `{ before: { role }, after: { role }, sessionsRevoked }`
+
+## ซูเปอร์แอดมินคนแรก (ไม่มี API)
+
+สร้างด้วยคำสั่งบนเซิร์ฟเวอร์เท่านั้น สร้างได้เมื่อยังไม่มีบัญชี `superadmin` ในระบบเลย พิมพ์รหัสเริ่มต้นบน terminal ครั้งเดียว
+
+```bash
+npm run db:create-superadmin -- admin@example.com "ชื่อ"                     # dev
+node .output/server/create-superadmin.mjs admin@example.com "ชื่อ"           # production image
+```
+
+audit `user_created` detail `{ after: { email, name, role: 'superadmin' }, source: 'cli' }` (actorId = null)
 
 ## GET `/api/admin/users/cohorts`
 
@@ -92,5 +142,5 @@ body `{ isActive: boolean }` ตอบ 200 `AdminUserItem`
 
 ## POST `/api/admin/users/:id/unlock`
 
-ตั้ง `failedAttempts=0`, `lockedUntil=null` ตอบ 200 `AdminUserItem` บัญชี role `admin` ได้ 403
+ตั้ง `failedAttempts=0`, `lockedUntil=null` ตอบ 200 `AdminUserItem` บัญชี role `admin`/`superadmin` (ถ้าไม่ใช่ซูเปอร์แอดมิน) หรือบัญชีตัวเองได้ 403
 audit `account_unlocked` detail `{ before: { failedAttempts, lockedUntil }, after: {...} }` (ไม่ได้ล็อกอยู่ไม่เขียน audit)
