@@ -1,5 +1,6 @@
 // ตรรกะล็อกอิน/ล็อกบัญชี/session (AUTH-1) รับ db เป็นพารามิเตอร์เพื่อให้ test กับฐานข้อมูลจริงได้
 // route ใน server/api/auth/* เป็นแค่ตัวกลางเรียกฟังก์ชันในไฟล์นี้
+import { createHash } from 'node:crypto'
 import { hash, verify } from '@node-rs/argon2'
 import { and, eq, gt } from 'drizzle-orm'
 import { z } from 'zod'
@@ -15,6 +16,7 @@ import type {
 import { roleHome } from '../../shared/schemas/auth'
 import type { Settings } from '../../shared/schemas/settings'
 import { recordAudit } from './audit'
+import { failWithoutParams } from './db-errors'
 import { getSettings } from './settings'
 
 // นโยบายล็อกบัญชีจากค่าตั้ง (SYS-2) อ่านด้วย getSettings() ทุก request
@@ -28,6 +30,12 @@ export const lockedMessage = (minutes: number) => `บัญชีถูกล�
 export function redirectFor(user: Pick<AuthUser, 'role' | 'mustChangePassword'>): LoginRedirect {
   if (user.mustChangePassword) return '/change-password'
   return `/${roleHome(user.role)}`
+}
+
+// ตัวอ้างอิง session สำหรับ audit log: 8 ตัวแรกของ sha256 ย้อนกลับเป็น session id ไม่ได้
+// (id เต็มใช้แทน cookie ได้ถ้าหลุดพร้อม NUXT_APP_SECRET จึงไม่เก็บใน audit_logs)
+export function sessionRef(sessionId: string): string {
+  return createHash('sha256').update(sessionId).digest('hex').slice(0, 8)
 }
 
 export function isLocked(lockedUntil: Date | null, now: Date): boolean {
@@ -198,7 +206,12 @@ export async function login(
       .values({ userId: row.id, expiresAt, ip: ip ? ip.slice(0, 45) : null })
       .returning({ id: sessions.id })
 
-    await recordAudit(tx, 'login_success', { ...target, detail: { sessionId: session!.id } }, ip)
+    await recordAudit(
+      tx,
+      'login_success',
+      { ...target, detail: { sessionRef: sessionRef(session!.id) } },
+      ip
+    )
 
     return { kind: 'ok', user: toAuthUser(row), sessionId: session!.id, expiresAt }
   })
@@ -273,75 +286,83 @@ export async function changePassword(
   { ip = null, now = new Date() }: LoginContext = {}
 ): Promise<ChangePasswordResult> {
   const settings = await getSettings(db)
-  return db.transaction(async (tx) => {
-    const [row] = await tx.select().from(users).where(eq(users.id, userId)).for('update')
-    if (!row) return { kind: 'invalid' }
-    const target = { actorId: userId, targetType: 'user', targetId: userId }
+  try {
+    return await db.transaction(async (tx) => {
+      const [row] = await tx.select().from(users).where(eq(users.id, userId)).for('update')
+      if (!row) return { kind: 'invalid' }
+      const target = { actorId: userId, targetType: 'user', targetId: userId }
 
-    if (isLocked(row.lockedUntil, now)) {
-      await recordAudit(
-        tx,
-        'password_change_failed',
-        { ...target, detail: { reason: 'locked' } },
-        ip
-      )
-      return { kind: 'locked', retryAfterMinutes: retryAfterMinutes(row.lockedUntil!, now) }
-    }
-
-    if (!(await safeVerify(row.passwordHash, input.currentPassword))) {
-      const next = nextFailedState(row.failedAttempts, now, settings)
-      await tx
-        .update(users)
-        .set({ failedAttempts: next.failedAttempts, lockedUntil: next.lockedUntil })
-        .where(eq(users.id, userId))
-      await recordAudit(
-        tx,
-        'password_change_failed',
-        { ...target, detail: { reason: 'wrong_password' } },
-        ip
-      )
-      if (next.locked) {
+      if (isLocked(row.lockedUntil, now)) {
         await recordAudit(
           tx,
-          'account_locked',
-          {
-            ...target,
-            detail: { minutes: settings.lockMinutes, lockedUntil: next.lockedUntil!.toISOString() }
-          },
+          'password_change_failed',
+          { ...target, detail: { reason: 'locked' } },
           ip
         )
-        return { kind: 'locked', retryAfterMinutes: settings.lockMinutes }
+        return { kind: 'locked', retryAfterMinutes: retryAfterMinutes(row.lockedUntil!, now) }
       }
-      return { kind: 'invalid' }
-    }
 
-    const [updated] = await tx
-      .update(users)
-      .set({
-        passwordHash: await hash(input.newPassword),
-        mustChangePassword: false,
-        failedAttempts: 0,
-        lockedUntil: null
-      })
-      .where(eq(users.id, userId))
-      .returning()
-    await tx.delete(sessions).where(eq(sessions.userId, userId))
-    const [session] = await tx
-      .insert(sessions)
-      .values({
-        userId,
-        expiresAt: new Date(now.getTime() + settings.sessionMaxAgeHours * 3_600_000),
-        ip: ip ? ip.slice(0, 45) : null
-      })
-      .returning({ id: sessions.id })
-    await recordAudit(
-      tx,
-      'password_changed',
-      { ...target, detail: { firstChange: row.mustChangePassword } },
-      ip
-    )
-    return { kind: 'ok', user: toAuthUser(updated!), sessionId: session!.id }
-  })
+      if (!(await safeVerify(row.passwordHash, input.currentPassword))) {
+        const next = nextFailedState(row.failedAttempts, now, settings)
+        await tx
+          .update(users)
+          .set({ failedAttempts: next.failedAttempts, lockedUntil: next.lockedUntil })
+          .where(eq(users.id, userId))
+        await recordAudit(
+          tx,
+          'password_change_failed',
+          { ...target, detail: { reason: 'wrong_password' } },
+          ip
+        )
+        if (next.locked) {
+          await recordAudit(
+            tx,
+            'account_locked',
+            {
+              ...target,
+              detail: {
+                minutes: settings.lockMinutes,
+                lockedUntil: next.lockedUntil!.toISOString()
+              }
+            },
+            ip
+          )
+          return { kind: 'locked', retryAfterMinutes: settings.lockMinutes }
+        }
+        return { kind: 'invalid' }
+      }
+
+      const [updated] = await tx
+        .update(users)
+        .set({
+          passwordHash: await hash(input.newPassword),
+          mustChangePassword: false,
+          failedAttempts: 0,
+          lockedUntil: null
+        })
+        .where(eq(users.id, userId))
+        .returning()
+      await tx.delete(sessions).where(eq(sessions.userId, userId))
+      const [session] = await tx
+        .insert(sessions)
+        .values({
+          userId,
+          expiresAt: new Date(now.getTime() + settings.sessionMaxAgeHours * 3_600_000),
+          ip: ip ? ip.slice(0, 45) : null
+        })
+        .returning({ id: sessions.id })
+      await recordAudit(
+        tx,
+        'password_changed',
+        { ...target, detail: { firstChange: row.mustChangePassword } },
+        ip
+      )
+      return { kind: 'ok', user: toAuthUser(updated!), sessionId: session!.id }
+    })
+  } catch (e) {
+    // update มี password hash ใน params ห้ามโยน error ดิบไปลง log
+    failWithoutParams(e, 'change password failed', 'เปลี่ยนรหัสผ่านไม่สำเร็จ')
+  }
 }
 
 // ---------- สิทธิ์ระดับข้อมูลนักศึกษา (AUTH-3) ----------

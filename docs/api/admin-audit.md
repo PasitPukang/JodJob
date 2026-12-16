@@ -54,5 +54,5 @@ Query string ตรวจด้วย `auditQuerySchema` (ทุกตัวไ�
 
 ข้อควรรู้ (server ปิดบัง `detail` ก่อนส่ง ค่าเต็มยังอยู่ในฐานข้อมูลแต่ไม่ถูกส่งออกทาง API นี้):
 
-- key ใน `detail` ที่ชื่อมีคำว่า `session`, `token`, `password`, `secret`, `hash` หรือ `cookie` (ไม่สนตัวพิมพ์ ไล่ลึกใน object/array ซ้อน) เหลือ 4 ตัวแรกตามด้วย `***` เช่น `sessionId` ของ `login_success` และ `logout` ถ้าค่าไม่ใช่ string เป็น `***`
+- key ใน `detail` ที่ชื่อมีคำว่า `session`, `token`, `password`, `secret`, `hash` หรือ `cookie` (ไม่สนตัวพิมพ์ ไล่ลึกใน object/array ซ้อน) เหลือ 4 ตัวแรกตามด้วย `***` เช่น `sessionId` ของ `login_success` และ `logout` ในแถวเก่า (ตั้งแต่ QA-2 เก็บเป็น `sessionRef` ซึ่งเป็น hash สั้นอยู่แล้ว) ถ้าค่าไม่ใช่ string เป็น `***`
 - `detail.email` ของ `login_failed` คือสิ่งที่พิมพ์ในช่องอีเมล ซึ่งอาจเป็นรหัสผ่านที่พิมพ์ผิดช่อง เหลือ 2 ตัวแรกตามด้วย `***` (เช่น `ab***`)

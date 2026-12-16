@@ -25,6 +25,7 @@ export function loginErrorMessage(status: number | undefined, data?: ApiErrorDat
     return minutes ? `${base} (ลองใหม่ในอีก ${minutes} นาที)` : base
   }
   if (status === 401) return data?.message ?? 'อีเมลหรือรหัสผ่านไม่ถูกต้อง'
+  if (status === 429) return data?.message ?? 'ลองบ่อยเกินไป กรุณารอสักครู่แล้วลองใหม่'
   if (status === 400) return 'ข้อมูลไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง'
   return 'เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่อีกครั้ง'
 }

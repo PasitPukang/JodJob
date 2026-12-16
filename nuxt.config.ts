@@ -1,5 +1,6 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 import { SESSION_COOKIE_MAX_AGE_SECONDS } from './server/services/auth-config'
+import { securityHeaders } from './server/services/security-headers'
 
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
@@ -21,6 +22,9 @@ export default defineNuxtConfig({
       ]
     }
   },
+  // security header ทุก route (QA-2) ตอน dev ยอม iframe จาก origin เดียวกันให้ Nuxt DevTools
+  routeRules: { '/**': { headers: securityHeaders() } },
+  $development: { routeRules: { '/**': { headers: securityHeaders(true) } } },
   typescript: {
     strict: true
   },

@@ -17,6 +17,7 @@ import {
 import type { Db } from '../db'
 import { cohorts, students, users } from '../db/schema'
 import { recordAudit } from './audit'
+import { failWithoutParams } from './db-errors'
 
 export type ValidImportRow = ImportRow & { cohortId: string }
 
@@ -239,10 +240,8 @@ export async function commitImport(
     })
   } catch (e) {
     if (isUniqueViolation(e)) return { kind: 'conflict' }
-    // error ดิบของ driver มี params (รวม password hash) ห้ามโยนต่อไปลง log จึง log แค่รหัส error
-    const err = e as { code?: string; cause?: { code?: string } }
-    console.error('import commit failed', err?.cause?.code ?? err?.code ?? 'unknown')
-    throw createError({ statusCode: 500, message: 'นำเข้าไม่สำเร็จ' })
+    // error ดิบของ driver มี params (รวม password hash) ห้ามโยนต่อไปลง log
+    failWithoutParams(e, 'import commit failed', 'นำเข้าไม่สำเร็จ')
   }
   return {
     kind: 'ok',
