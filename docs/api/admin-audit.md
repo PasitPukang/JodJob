@@ -39,6 +39,7 @@ Query string ตรวจด้วย `auditQuerySchema` (ทุกตัวไ�
       actorId: string | null,
       actorName: string | null, // จากตาราง users (null ถ้าไม่มีผู้ทำ เช่นอีเมลที่ไม่มีในระบบ)
       actorEmail: string | null,
+      // login_failed, account_locked: actorId คือบัญชีที่ถูกลองล็อกอิน ไม่ใช่คนลงมือ
       targetType: string | null,
       targetId: string | null,
       detail: Record<string, unknown> | null,

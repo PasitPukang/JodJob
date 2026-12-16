@@ -84,15 +84,18 @@ const assignNotice = ref('')
 async function loadRoster() {
   selected.value = []
   roster.value = []
-  if (!cohortId.value) return
+  const id = cohortId.value
+  if (!id) return
   loadingRoster.value = true
   assignError.value = ''
   try {
-    roster.value = await $fetch<CohortStudent[]>(`/api/admin/cohorts/${cohortId.value}/students`)
+    const rows = await $fetch<CohortStudent[]>(`/api/admin/cohorts/${id}/students`)
+    // สลับรุ่นเร็วๆ แล้ว response เก่ามาถึงทีหลัง ให้ทิ้งไป
+    if (id === cohortId.value) roster.value = rows
   } catch (e) {
-    assignError.value = messageOf(e, 'โหลดรายชื่อนักศึกษาไม่สำเร็จ')
+    if (id === cohortId.value) assignError.value = messageOf(e, 'โหลดรายชื่อนักศึกษาไม่สำเร็จ')
   } finally {
-    loadingRoster.value = false
+    if (id === cohortId.value) loadingRoster.value = false
   }
 }
 watch(cohortId, () => {

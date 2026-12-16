@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { AUDIT_ACTION_FILTERS, AUDIT_DEFAULT_LIMIT, type AuditLogPage } from '#shared/schemas/audit'
+import {
+  AUDIT_ACTION_FILTERS,
+  AUDIT_DEFAULT_LIMIT,
+  AUDIT_MAX_PAGE,
+  type AuditLogPage
+} from '#shared/schemas/audit'
 
 useHead({ title: 'Audit log | JodJob' })
 
@@ -28,9 +33,14 @@ const loadError = computed(() =>
     ? ((error.value.data as { message?: string } | undefined)?.message ?? 'โหลด audit log ไม่สำเร็จ')
     : ''
 )
+// API รับได้ไม่เกิน AUDIT_MAX_PAGE หน้า รายการที่เก่ากว่านั้นต้องกรองช่วงวัน
 const lastPage = computed(() =>
-  Math.max(1, Math.ceil((data.value?.total ?? 0) / AUDIT_DEFAULT_LIMIT))
+  Math.min(AUDIT_MAX_PAGE, Math.max(1, Math.ceil((data.value?.total ?? 0) / AUDIT_DEFAULT_LIMIT)))
 )
+const truncated = computed(() => (data.value?.total ?? 0) > AUDIT_MAX_PAGE * AUDIT_DEFAULT_LIMIT)
+
+// action เหล่านี้บันทึก actorId เป็นบัญชีที่ถูกลองล็อกอิน ไม่ใช่คนลงมือ
+const TARGET_AS_ACTOR = new Set(['login_failed', 'account_locked'])
 
 const dateTime = new Intl.DateTimeFormat('th-TH', {
   dateStyle: 'medium',
@@ -83,7 +93,10 @@ const dateTime = new Intl.DateTimeFormat('th-TH', {
               {{ dateTime.format(new Date(row.createdAt)) }}
             </td>
             <td class="px-3 py-2 font-mono">{{ row.action }}</td>
-            <td class="px-3 py-2">{{ row.actorName ?? row.actorEmail ?? '-' }}</td>
+            <td class="px-3 py-2">
+              <span v-if="TARGET_AS_ACTOR.has(row.action)" class="text-muted">บัญชีที่ถูกลอง: </span
+              >{{ row.actorName ?? row.actorEmail ?? '-' }}
+            </td>
             <td class="px-3 py-2">
               {{ row.targetType ?? '-'
               }}<span v-if="row.targetId" class="text-muted"> {{ row.targetId }}</span>
@@ -103,7 +116,10 @@ const dateTime = new Intl.DateTimeFormat('th-TH', {
     </div>
 
     <div class="mt-4 flex items-center justify-between gap-3">
-      <p class="text-sm text-muted">ทั้งหมด {{ data?.total ?? 0 }} รายการ</p>
+      <p class="text-sm text-muted">
+        ทั้งหมด {{ data?.total ?? 0 }} รายการ
+        <span v-if="truncated">(แสดงได้ {{ AUDIT_MAX_PAGE }} หน้า กรองช่วงวันเพื่อดูรายการที่เก่ากว่า)</span>
+      </p>
       <div class="flex items-center gap-2">
         <UButton
           label="ก่อนหน้า"
