@@ -76,12 +76,7 @@ function orderedVisible<T>(
   })
 }
 
-function moveVisible(
-  section: OrderSection,
-  visibleKeys: string[],
-  key: string,
-  delta: -1 | 1
-) {
+function moveVisible(section: OrderSection, visibleKeys: string[], key: string, delta: -1 | 1) {
   const idx = visibleKeys.indexOf(key)
   const targetIdx = idx + delta
   if (idx < 0 || targetIdx < 0 || targetIdx >= visibleKeys.length) return
@@ -107,9 +102,7 @@ const visibleSkills = computed<PresentationSkill[]>(() =>
   orderedVisible(data.value?.skills ?? [], (s) => s.tag, 'skill', orders.skills)
 )
 
-const maxSkillHours = computed(() =>
-  Math.max(...(data.value?.skills ?? []).map((s) => s.hours), 0)
-)
+const maxSkillHours = computed(() => Math.max(...(data.value?.skills ?? []).map((s) => s.hours), 0))
 
 const visibleLearnings = computed<PresentationReflection[]>(() =>
   orderedVisible(data.value?.learnings ?? [], (r) => r.workDate, 'learning', orders.learnings)
@@ -296,7 +289,9 @@ async function toggleHighlight(workDate: string, nextValue: boolean) {
               <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <div class="flex flex-wrap items-center gap-2">
                   <span class="font-bold">{{ formatThaiDate(item.workDate) }}</span>
-                  <span class="text-sm text-muted">({{ item.workDate }} · {{ item.hours }} ชม.)</span>
+                  <span class="text-sm text-muted"
+                    >({{ item.workDate }} · {{ item.hours }} ชม.)</span
+                  >
                 </div>
                 <div class="flex items-center gap-1">
                   <UButton
@@ -391,7 +386,9 @@ async function toggleHighlight(workDate: string, nextValue: boolean) {
                 class="mt-2 space-y-1 text-sm"
               >
                 <li
-                  v-for="(att, attIdx) in item.attachments.filter((a) => !a.mime.startsWith('image/'))"
+                  v-for="(att, attIdx) in item.attachments.filter(
+                    (a) => !a.mime.startsWith('image/')
+                  )"
                   :key="att.id"
                 >
                   <ULink :href="att.url" external class="underline">
@@ -428,7 +425,9 @@ async function toggleHighlight(workDate: string, nextValue: boolean) {
                   <div
                     class="h-full bg-safety"
                     :style="{
-                      width: maxSkillHours ? `${Math.round((skill.hours / maxSkillHours) * 100)}%` : '0%'
+                      width: maxSkillHours
+                        ? `${Math.round((skill.hours / maxSkillHours) * 100)}%`
+                        : '0%'
                     }"
                   />
                 </div>
@@ -493,7 +492,9 @@ async function toggleHighlight(workDate: string, nextValue: boolean) {
               :key="week.weekStart"
               class="border border-default p-4"
             >
-              <div class="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-default pb-2">
+              <div
+                class="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-default pb-2"
+              >
                 <div>
                   <h3 class="font-bold">
                     สัปดาห์ที่ {{ week.weekNumber }} ({{ formatThaiDate(week.weekStart) }} –

@@ -80,7 +80,10 @@ function toPresentationAttachment(a: {
 export function buildSummary(entries: PresentationLogInput[]): PresentationSummary {
   const sorted = [...entries].sort((a, b) => a.workDate.localeCompare(b.workDate))
 
-  const weekMap = new Map<string, { weekStart: string; weekEnd: string; entries: PresentationLogItem[] }>()
+  const weekMap = new Map<
+    string,
+    { weekStart: string; weekEnd: string; entries: PresentationLogItem[] }
+  >()
   const skillMap = new Map<string, { hours: number; count: number }>()
   const highlights: PresentationHighlight[] = []
   const learnings: PresentationReflection[] = []

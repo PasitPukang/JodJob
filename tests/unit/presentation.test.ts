@@ -6,7 +6,9 @@ import {
 } from '../../server/services/presentation'
 import { highlightSchema } from '../../shared/schemas/presentation'
 
-function makeEntry(overrides: Partial<PresentationLogInput> & { workDate: string }): PresentationLogInput {
+function makeEntry(
+  overrides: Partial<PresentationLogInput> & { workDate: string }
+): PresentationLogInput {
   return {
     hours: 8,
     did: 'ทำงานตามปกติ',
