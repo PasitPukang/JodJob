@@ -8,7 +8,7 @@ import {
 } from '../../../../services/users-admin'
 
 // POST /api/admin/users/:id/active (ADM-4) body { isActive } ปิดใช้งานแล้วลบ session ทั้งหมดทันที
-// บัญชี admin ได้ 403 (สิทธิ์ซูเปอร์แอดมิน) ไม่มีการลบบัญชี
+// บัญชี admin/superadmin เฉพาะซูเปอร์แอดมิน (SYS-1) และบัญชีตัวเองได้ 403 ไม่มีการลบบัญชี
 export default defineEventHandler(async (event): Promise<AdminUserItem> => {
   rejectCrossSite(event)
   const admin = await requireRole(event, 'admin')
@@ -17,6 +17,7 @@ export default defineEventHandler(async (event): Promise<AdminUserItem> => {
   if (!parsed.success) throw createError({ statusCode: 400, message: 'ข้อมูลไม่ถูกต้อง' })
   const result = await setUserActive(useDb(), id, parsed.data.isActive, {
     actorId: admin.id,
+    actorRole: admin.role,
     ip: requestIp(event)
   })
   if (result.kind !== 'ok') throw mutationError(result.kind)

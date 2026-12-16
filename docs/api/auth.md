@@ -15,7 +15,7 @@
   id: string // uuid
   name: string
   email: string // ตัวพิมพ์เล็กเสมอ
-  role: 'student' | 'advisor' | 'admin'
+  role: 'student' | 'advisor' | 'admin' | 'superadmin'
   mustChangePassword: boolean
 }
 ```
@@ -44,7 +44,7 @@ Body (JSON) ตรวจด้วย `loginSchema`:
 `redirectTo`:
 
 - `mustChangePassword = true` → `/change-password` (ทุก role)
-- ไม่งั้นตาม role: `/student`, `/advisor`, `/admin`
+- ไม่งั้นตาม role: `/student`, `/advisor`, `/admin` (`superadmin` ไป `/admin`)
 
 ตัวอย่าง 200:
 
@@ -116,6 +116,7 @@ API ที่เรียกได้มีแค่ `GET /api/auth/me`, `POST /
 ## สิทธิ์ตาม role และข้อมูลนักศึกษา (AUTH-3)
 
 - ทุก API เรียก `requireRole(event, ...roles)` role ไม่ตรงได้ `403 { message: 'ไม่มีสิทธิ์เข้าถึง' }`
+- `superadmin` (SYS-1) ผ่านทุกด่านที่ระบุ `'admin'` ส่วนด่าน `requireRole(event, 'superadmin')` ผ่านเฉพาะซูเปอร์แอดมิน
 - API ที่ทำงานกับข้อมูลของนักศึกษาคนใดคนหนึ่งเรียก `requireStudentAccess(event, studentId)` (`studentId` = `students.id`) ไม่ผ่านได้ 403
 
 | ผู้ใช้     | เข้าถึงนักศึกษาได้                          |
@@ -123,6 +124,7 @@ API ที่เรียกได้มีแค่ `GET /api/auth/me`, `POST /
 | student  | เฉพาะแถว `students` ของตัวเอง (`user_id`)   |
 | advisor  | เฉพาะนักศึกษาที่ `advisor_id` เป็นตัวเอง      |
 | admin    | ทุกคน                                     |
+| superadmin | ทุกคน (เหมือน admin)                       |
 
 id ที่ไม่ใช่ uuid หรือไม่พบนักศึกษาได้ 403 เหมือนกัน (ไม่บอกว่ามีนักศึกษาคนนั้นหรือไม่)
-หน้าเว็บ `app/middleware/role.global.ts` กันเข้า `/student` `/advisor` `/admin` ข้าม role (ยังไม่ล็อกอินไป `/login`)
+หน้าเว็บ `app/middleware/role.global.ts` กันเข้า `/student` `/advisor` `/admin` ข้าม role (ยังไม่ล็อกอินไป `/login`, `superadmin` ใช้ `/admin`)

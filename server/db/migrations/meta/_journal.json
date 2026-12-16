@@ -29,6 +29,13 @@
       "when": 1797389313912,
       "tag": "0003_companies_name_unique",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797392322251,
+      "tag": "0004_superadmin_role",
+      "breakpoints": true
     }
   ]
 }

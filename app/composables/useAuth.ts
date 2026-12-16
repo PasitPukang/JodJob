@@ -1,10 +1,10 @@
-import type { ChangePasswordInput, LoginInput } from '#shared/schemas/auth'
+import type { ChangePasswordInput, LoginInput, Role } from '#shared/schemas/auth'
 
 export interface AuthUser {
   id: string
   name: string
   email: string
-  role: 'student' | 'advisor' | 'admin'
+  role: Role
   mustChangePassword: boolean
 }
 

@@ -2,8 +2,21 @@
 // สัญญา API ดู docs/api/auth.md
 import { z } from 'zod'
 
-export const ROLES = ['student', 'advisor', 'admin'] as const
+// superadmin (SYS-1) ทำได้ทุกอย่างที่ admin ทำได้ และใช้หน้า /admin ร่วมกัน
+export const ROLES = ['student', 'advisor', 'admin', 'superadmin'] as const
 export type Role = (typeof ROLES)[number]
+
+export const ROLE_LABEL: Record<Role, string> = {
+  student: 'นักศึกษา',
+  advisor: 'อาจารย์นิเทศ',
+  admin: 'แอดมิน',
+  superadmin: 'ซูเปอร์แอดมิน'
+}
+
+// หน้าหลักของแต่ละ role (/student /advisor /admin)
+export function roleHome(role: Role): Exclude<Role, 'superadmin'> {
+  return role === 'superadmin' ? 'admin' : role
+}
 
 export const loginSchema = z.object({
   // ตัดช่องว่างและแปลงเป็นตัวพิมพ์เล็กก่อนตรวจรูปแบบ (users.email เก็บตัวพิมพ์เล็กเสมอ)

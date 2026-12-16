@@ -43,7 +43,7 @@ describe('userListQuerySchema (ADM-4)', () => {
   })
 
   it('role และรุ่นต้องถูกรูปแบบ', () => {
-    expect(userListQuerySchema.safeParse({ role: 'superadmin' }).success).toBe(false)
+    expect(userListQuerySchema.safeParse({ role: 'root' }).success).toBe(false)
     expect(userListQuerySchema.safeParse({ cohortId: 'x' }).success).toBe(false)
   })
 })
@@ -63,7 +63,7 @@ describe('escapeLike', () => {
 })
 
 describe('isProtectedRole', () => {
-  it('บัญชี admin เป็นสิทธิ์ซูเปอร์แอดมิน', () => {
+  it('บัญชี admin/superadmin เป็นสิทธิ์ซูเปอร์แอดมิน', () => {
     expect(isProtectedRole('admin')).toBe(true)
     expect(isProtectedRole('student')).toBe(false)
     expect(isProtectedRole('advisor')).toBe(false)
