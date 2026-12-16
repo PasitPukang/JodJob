@@ -90,6 +90,19 @@ describe.skipIf(!databaseUrl)('ADM-5 บริษัทที่ฝึกงา�
     })
   })
 
+  it('แก้ชื่อไปซ้ำบริษัทอื่นได้ duplicate และบันทึกโดยไม่แก้อะไรไม่ลง audit', async () => {
+    const a = await createCompany(conn.db, input(`IT ${tag} Alpha`), adminId, null)
+    const b = await createCompany(conn.db, input(`IT ${tag} Beta`), adminId, null)
+    if (a.kind !== 'ok' || b.kind !== 'ok') throw new Error('create failed')
+    expect(
+      await updateCompany(conn.db, b.company.id, input(`it ${tag} alpha`), adminId, null)
+    ).toEqual({ kind: 'duplicate' })
+
+    const same = await updateCompany(conn.db, a.company.id, input(`IT ${tag} Alpha`), adminId, null)
+    expect(same).toMatchObject({ kind: 'ok', company: { id: a.company.id } })
+    expect(await auditOf('company_updated', a.company.id)).toHaveLength(0)
+  })
+
   it('ผูกนักศึกษากับบริษัทผ่าน updateUser แล้วนับใน listCompanies และเอาออกได้', async () => {
     const created = await createCompany(conn.db, input(`IT ${tag} Bind`), adminId, null)
     if (created.kind !== 'ok') throw new Error('create failed')

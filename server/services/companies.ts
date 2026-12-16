@@ -74,17 +74,17 @@ export async function updateCompany(
   try {
     return await db.transaction(async (tx) => {
       // ล็อกแถวไว้ก่อน เพื่อให้ before ใน audit ตรงกับค่าที่ถูกแทนจริง
-      const [before] = await tx
-        .select({
-          name: companies.name,
-          address: companies.address,
-          lat: companies.lat,
-          lng: companies.lng
-        })
+      const [current] = await tx
+        .select(companyFields)
         .from(companies)
         .where(eq(companies.id, id))
         .for('update')
-      if (!before) return { kind: 'not_found' as const }
+      if (!current) return { kind: 'not_found' as const }
+      const { id: _id, ...before } = current
+      // กดบันทึกโดยไม่ได้แก้อะไร: ไม่เขียนทับและไม่ลง audit (แบบเดียวกับ updateUser)
+      const keys = ['name', 'address', 'lat', 'lng'] as const
+      if (keys.every((k) => before[k] === input[k]))
+        return { kind: 'ok' as const, company: current }
 
       const [row] = await tx
         .update(companies)
