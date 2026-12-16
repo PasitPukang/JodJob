@@ -46,6 +46,17 @@ const cells = computed(() => {
 
 const stateLabel = { logged: 'เขียนแล้ว', missing: 'ยังไม่เขียน', none: '' } as const
 const weekdays = ['จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.', 'อา.']
+
+// ADV-2: กดวันที่เขียนแล้วเพื่อเปิดเธรดคอมเมนต์ของวันนั้น
+const selected = ref<string | null>(null)
+// วันที่มีคอมเมนต์ใหม่ (จุดแจ้งเตือน) เปิดเธรดแล้วเอาออก
+const { data: unreadData } = useFetch<{ dates: string[] }>('/api/me/comments-unread', {
+  server: false
+})
+const unread = computed(() => new Set(unreadData.value?.dates ?? []))
+function markSeen(date: string) {
+  if (unreadData.value) unreadData.value.dates = unreadData.value.dates.filter((d) => d !== date)
+}
 </script>
 
 <template>
@@ -100,18 +111,29 @@ const weekdays = ['จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.', 'อา.']
           {{ w }}
         </li>
         <li v-for="(c, i) in cells" :key="c?.date ?? `blank-${i}`" class="aspect-square">
-          <div
+          <button
             v-if="c"
-            class="flex h-full flex-col items-center justify-center text-sm"
+            type="button"
+            :disabled="c.state !== 'logged'"
+            :aria-pressed="selected === c.date"
+            class="flex h-full w-full flex-col items-center justify-center text-sm enabled:cursor-pointer enabled:hover:ring-2 enabled:hover:ring-inset"
             :class="{
               'bg-success/15': c.state === 'logged',
               'bg-error text-inverted font-bold': c.state === 'missing',
               'text-muted': c.state === 'none',
-              'ring-2 ring-inset ring-default': c.date === today
+              'ring-2 ring-inset ring-default': c.date === today || selected === c.date
             }"
-            :aria-label="`${c.day} ${stateLabel[c.state]}${c.hours !== undefined ? ` ${c.hours} ชั่วโมง` : ''}`"
+            :aria-label="`${c.day} ${stateLabel[c.state]}${c.hours !== undefined ? ` ${c.hours} ชั่วโมง` : ''}${unread.has(c.date) ? ' มีคอมเมนต์ใหม่' : ''}`"
+            @click="selected = c.date"
           >
-            <span>{{ c.day }}</span>
+            <span class="relative">
+              {{ c.day }}
+              <span
+                v-if="unread.has(c.date)"
+                class="absolute -top-1 -right-2 size-2 rounded-full bg-error"
+                aria-hidden="true"
+              />
+            </span>
             <span v-if="c.hours !== undefined" class="text-xs">{{ c.hours }} ชม.</span>
             <UIcon
               v-if="c.state === 'logged' && isLocked(c.date, null, today)"
@@ -119,9 +141,18 @@ const weekdays = ['จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.', 'อา.']
               class="size-3 text-muted"
               aria-hidden="true"
             />
-          </div>
+          </button>
         </li>
       </ol>
+
+      <section v-if="selected" class="mt-6 border border-default p-4">
+        <p class="mb-2 font-bold">บันทึกวันที่ {{ selected }}</p>
+        <CommentThread
+          :key="selected"
+          :endpoint="`/api/logs/${selected}/comments`"
+          @seen="markSeen(selected)"
+        />
+      </section>
 
       <p class="mt-4 flex flex-wrap gap-4 text-sm text-muted">
         <span><span class="mr-1 inline-block size-3 bg-error align-middle" />ยังไม่เขียน</span>

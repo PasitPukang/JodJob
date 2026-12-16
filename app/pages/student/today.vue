@@ -253,5 +253,8 @@ const fields = [
         />
       </template>
     </section>
+
+    <!-- ADV-2: ตอบคอมเมนต์อาจารย์ได้เมื่อมีบันทึกแล้ว (แม้ถูกล็อก) -->
+    <CommentThread v-if="savedAt" class="mt-8" :endpoint="`/api/logs/${today}/comments`" />
   </UContainer>
 </template>
