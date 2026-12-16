@@ -10,6 +10,9 @@ useHead({ title: 'เปลี่ยนรหัสผ่าน | JodJob' })
 
 const { changePassword } = useAuth()
 const { user } = useUserSession()
+// ความยาวขั้นต่ำที่ซูเปอร์แอดมินตั้ง (SYS-2) server ตรวจซ้ำเสมอ
+const { data: limits } = await useFetch('/api/me/settings')
+const minLength = computed(() => limits.value?.passwordMinLength ?? PASSWORD_MIN_LENGTH)
 
 const state = reactive({ currentPassword: '', newPassword: '', confirmPassword: '' })
 const showPassword = ref(false)
@@ -47,7 +50,7 @@ async function onSubmit(event: FormSubmitEvent<ChangePasswordInput>) {
         <p v-if="user?.mustChangePassword" class="text-sm text-muted">
           เข้าสู่ระบบครั้งแรก กรุณาตั้งรหัสผ่านใหม่ก่อนใช้งาน
         </p>
-        <p class="text-sm text-muted">อย่างน้อย {{ PASSWORD_MIN_LENGTH }} ตัว และต้องไม่ซ้ำรหัสเดิม</p>
+        <p class="text-sm text-muted">อย่างน้อย {{ minLength }} ตัว และต้องไม่ซ้ำรหัสเดิม</p>
       </div>
 
       <UAlert

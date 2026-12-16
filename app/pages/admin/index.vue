@@ -42,13 +42,18 @@ const usersLink = (query: Record<string, string>) => ({
   query: { cohortId: cohortId.value, ...query }
 })
 
-const menu = [
+const { user } = useUserSession()
+const menu = computed(() => [
   { to: '/admin/import', label: 'นำเข้ารายชื่อนักศึกษา', hint: 'อัปโหลด CSV สร้างบัญชีนักศึกษา' },
   { to: '/admin/cohorts', label: 'รุ่นและจับคู่อาจารย์', hint: 'สร้างรุ่น จับคู่อาจารย์ที่ปรึกษา' },
   { to: '/admin/companies', label: 'บริษัทที่ฝึกงาน', hint: 'รายชื่อบริษัท ที่อยู่ และพิกัด' },
   { to: '/admin/users', label: 'จัดการผู้ใช้', hint: 'เปิด/ปิดบัญชี และบทบาท' },
-  { to: '/admin/audit', label: 'Audit log', hint: 'ดูประวัติการใช้งานระบบ' }
-]
+  { to: '/admin/audit', label: 'Audit log', hint: 'ดูประวัติการใช้งานระบบ' },
+  // SYS-2: เมนูนี้เห็นเฉพาะซูเปอร์แอดมิน (ด่านจริงคือ requireRole ที่ API)
+  ...(user.value?.role === 'superadmin'
+    ? [{ to: '/superadmin/settings', label: 'ตั้งค่าระบบ', hint: 'วันล็อกบันทึก ไฟล์แนบ รหัสผ่าน session' }]
+    : [])
+])
 </script>
 
 <template>

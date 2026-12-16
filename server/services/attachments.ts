@@ -15,8 +15,16 @@ import { toAttachment } from './logs'
 const startsWith = (buf: Uint8Array, bytes: number[], offset = 0) =>
   buf.length >= offset + bytes.length && bytes.every((b, i) => buf[offset + i] === b)
 
-// คืน mime กับนามสกุล หรือ null ถ้าไม่ใช่ PNG/JPEG/WebP/PDF
-export function detectFileType(buf: Uint8Array): { mime: string; ext: string } | null {
+// คืน mime กับนามสกุล หรือ null ถ้าไม่ใช่ PNG/JPEG/WebP/PDF หรือชนิดนั้นไม่อยู่ใน allowed (ค่าตั้ง attachmentTypes)
+export function detectFileType(
+  buf: Uint8Array,
+  allowed: readonly string[]
+): { mime: string; ext: string } | null {
+  const type = sniff(buf)
+  return type && allowed.includes(type.mime) ? type : null
+}
+
+function sniff(buf: Uint8Array): { mime: string; ext: string } | null {
   if (startsWith(buf, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) {
     return { mime: 'image/png', ext: 'png' }
   }

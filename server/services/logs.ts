@@ -8,6 +8,7 @@ import {
   type LogEntry,
   type LogEntryBody
 } from '../../shared/schemas/log'
+import { getSettings } from './settings'
 
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 
@@ -28,7 +29,11 @@ export async function getLogId(db: Db, studentId: string, workDate: string) {
   return row ?? null
 }
 
-async function toLogEntry(db: Db | Tx, row: typeof logEntries.$inferSelect): Promise<LogEntry> {
+async function toLogEntry(
+  db: Db | Tx,
+  row: typeof logEntries.$inferSelect,
+  lockDays: number
+): Promise<LogEntry> {
   const tagRows = await db
     .select({ name: tags.name })
     .from(logEntryTags)
@@ -48,7 +53,7 @@ async function toLogEntry(db: Db | Tx, row: typeof logEntries.$inferSelect): Pro
     problem: row.problem,
     tags: tagRows.map((t) => t.name),
     attachments: fileRows.map(toAttachment),
-    locked: isLocked(row.workDate, row.lockedAt),
+    locked: isLocked(row.workDate, row.lockedAt, lockDays),
     updatedAt: row.updatedAt.toISOString()
   }
 }
@@ -71,19 +76,20 @@ export async function getLog(
     .select()
     .from(logEntries)
     .where(and(eq(logEntries.studentId, studentId), eq(logEntries.workDate, workDate)))
-  return row ? toLogEntry(db, row) : null
+  return row ? toLogEntry(db, row, (await getSettings(db)).logLockDays) : null
 }
 
 // วันละ 1 บันทึก: ชน unique (student_id, work_date) แล้วแก้แถวเดิมแทน
 // แท็กที่ส่งมาแทนที่ของเดิมทั้งชุด ชื่อที่ยังไม่มีสร้างใหม่ในตาราง tags (ใช้ร่วมกันทุกคน)
 // แถวที่ locked_at ไม่ว่างไม่ถูกแก้ (where ใน onConflictDoUpdate กันแข่งกับคนตั้ง lock) คืน 'locked'
-// วันเก่าเกิน 7 วัน route ตรวจด้วย isLocked() ก่อนเรียก
+// วันเก่าเกิน logLockDays route ตรวจด้วย isLocked() ก่อนเรียก
 export async function upsertLog(
   db: Db,
   studentId: string,
   workDate: string,
   input: LogEntryBody
 ): Promise<LogEntry | 'locked'> {
+  const { logLockDays } = await getSettings(db)
   const values = {
     hours: input.hours,
     did: input.did,
@@ -115,7 +121,7 @@ export async function upsertLog(
         .insert(logEntryTags)
         .values(tagRows.map((t) => ({ logEntryId: row!.id, tagId: t.id })))
     }
-    return toLogEntry(tx, row!)
+    return toLogEntry(tx, row!, logLockDays)
   })
 }
 
