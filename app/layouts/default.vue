@@ -15,7 +15,7 @@ async function onLogout() {
 
 <template>
   <div class="flex min-h-screen flex-col bg-white text-[#111]">
-    <header v-if="user" class="border-b border-concrete">
+    <header v-if="user" class="border-b border-concrete print:hidden">
       <div class="mx-auto flex min-h-14 max-w-5xl items-center justify-between gap-3 px-4">
         <NuxtLink to="/" class="text-lg font-bold">JodJob</NuxtLink>
         <div class="flex items-center gap-3">
