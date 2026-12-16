@@ -52,6 +52,9 @@ const menu = computed(() => [
   // SYS-2: เมนูนี้เห็นเฉพาะซูเปอร์แอดมิน (ด่านจริงคือ requireRole ที่ API)
   ...(user.value?.role === 'superadmin'
     ? [{ to: '/superadmin/settings', label: 'ตั้งค่าระบบ', hint: 'วันล็อกบันทึก ไฟล์แนบ รหัสผ่าน session' }]
+    : []),
+  ...(user.value?.role === 'superadmin'
+    ? [{ to: '/superadmin/status', label: 'สถานะระบบ', hint: 'ฐานข้อมูล เวอร์ชัน และโหมดปิดปรับปรุง' }]
     : [])
 ])
 </script>
