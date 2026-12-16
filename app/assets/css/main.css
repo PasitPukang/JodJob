@@ -1,12 +1,160 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: brand (e-office+ green on warm pastel) · redesign: full
+ * paper: oklch(97.6% 0.006 80) · accent: oklch(51.5% 0.12 158) · display: Prompt · body: Prompt
+ * nav: floating rounded bar, wordmark, pill tabs, name and logout · signature: the month calendar of written and missing days in pastel tiles · states: loading (button), error, locked, empty (no files)
+ * axes: light/geometric-sans/chromatic-green · posture: app · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R3 V4 · weakest: R, one family by brand, size and weight carry hierarchy */
+/* Hallmark · dismissed F5 · the white icon coin on a pastel tile is the reference the owner chose */
 @import 'tailwindcss';
 @import '@nuxt/ui';
+@import './tokens.css';
+@import './base.css' layer(base);
 
-@theme {
-  --font-sans: 'Hanken Grotesk', 'IBM Plex Sans Thai', ui-sans-serif, system-ui, sans-serif;
-  --color-concrete: #d8d8d4;
-  --color-safety: #ffe600;
+/* Nuxt UI อ่านสีจากตัวแปร --ui-* ให้ชี้มาที่ token ของเรา (unlayered จึงชนะค่าใน @layer theme) */
+:root {
+  --ui-radius: var(--radius-control);
+  --ui-primary: var(--color-accent);
+  --ui-error: var(--color-missing);
+  --ui-success: var(--color-accent);
+  --ui-bg: var(--color-paper-2);
+  --ui-bg-muted: var(--color-paper);
+  --ui-bg-elevated: var(--color-paper-3);
+  --ui-bg-accented: var(--color-rule);
+  --ui-border: var(--color-rule);
+  --ui-border-accented: var(--color-rule);
+  --ui-text: var(--color-ink);
+  --ui-text-highlighted: var(--color-ink);
+  --ui-text-toned: var(--color-ink-2);
+  --ui-text-muted: var(--color-muted);
+  --ui-text-dimmed: var(--color-muted);
 }
 
-:root {
-  --ui-radius: 0;
+/* ปุ่มหลักใช้ class เดียวทั้งแอป: ทรงแคปซูล กดแล้วยุบนิดเดียว */
+.btn-primary {
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  font-weight: 500;
+  transition:
+    background-color var(--dur-micro) var(--ease-out),
+    transform var(--dur-micro) var(--ease-out);
+}
+.btn-primary:hover {
+  background: var(--color-accent-hover);
+}
+.btn-primary:active {
+  background: var(--color-accent-press);
+  transform: scale(0.97);
+}
+
+/* การ์ดพาสเทลที่กดได้: hover ลอยขึ้น 2px กดแล้วยุบ */
+.tile-link {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-lg);
+  min-height: 9rem;
+  padding: var(--space-lg);
+  border-radius: var(--radius-card);
+  color: var(--color-ink);
+  text-decoration: none;
+  transition: transform var(--dur-short) var(--ease-spring);
+}
+.tile-link:hover {
+  transform: translateY(-3px);
+}
+.tile-link:active {
+  transform: translateY(0) scale(0.98);
+  transition-duration: var(--dur-micro);
+}
+.tile-link:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+.tile-icon {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-paper-2);
+}
+.tile-arrow {
+  transition: transform var(--dur-short) var(--ease-spring);
+}
+.tile-link:hover .tile-arrow {
+  transform: translateX(4px);
+}
+
+/* แท็บแคปซูล */
+.pill-tab {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-inline: var(--space-md);
+  border-radius: var(--radius-pill);
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-decoration: none;
+  transition:
+    background-color var(--dur-short) var(--ease-out),
+    color var(--dur-short) var(--ease-out);
+}
+.pill-tab:hover {
+  color: var(--color-ink);
+  background: var(--color-paper-3);
+}
+.pill-tab[aria-current='page'] {
+  background: var(--color-ink);
+  color: var(--color-paper-2);
+}
+.pill-tab:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* การ์ดพื้นขาว */
+.surface {
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+  box-shadow: var(--shadow-card);
+}
+
+/* เปลี่ยนหน้า: จางเข้าและเลื่อนขึ้นนิดเดียว ใช้ keyframe จึงไม่มีสถานะซ่อนค้างถ้าสคริปต์ไม่ทำงาน */
+.page-enter-active {
+  animation: page-in var(--dur-short) var(--ease-out);
+}
+.page-leave-active {
+  animation: page-out var(--dur-micro) var(--ease-in);
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes page-out {
+  to {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* ช่องในปฏิทินโผล่ทีละช่องตอนเปลี่ยนเดือน */
+.cal-cell {
+  animation: cell-in var(--dur-long) var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 8ms);
+}
+@keyframes cell-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile-link:hover,
+  .tile-link:hover .tile-arrow {
+    transform: none;
+  }
 }

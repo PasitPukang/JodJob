@@ -139,11 +139,12 @@ const fields = [
 </script>
 
 <template>
-  <UContainer class="max-w-xl px-4 py-6">
-    <div class="mb-6 space-y-1">
-      <p class="text-sm text-muted">{{ dateLabel }}</p>
-      <h1 class="text-3xl font-extrabold tracking-tight">บันทึกวันนี้</h1>
-      <p v-if="savedAt" class="text-sm text-muted">
+  <div class="mx-auto max-w-2xl px-4 py-8">
+    <div class="mb-6">
+      <p class="text-sm text-ink-2">{{ dateLabel }}</p>
+      <h1 class="text-4xl font-normal text-ink">บันทึกวันนี้</h1>
+      <p v-if="savedAt" class="mt-1 flex items-center gap-1 text-sm text-ink-2">
+        <UIcon name="i-lucide-check" class="size-4 text-accent" aria-hidden="true" />
         บันทึกล่าสุด
         {{
           new Date(savedAt).toLocaleTimeString('th-TH', {
@@ -165,11 +166,20 @@ const fields = [
       role="alert"
     />
 
+    <p
+      v-if="locked"
+      class="mb-5 flex min-h-12 items-center gap-2 rounded-full bg-peach px-5 font-medium text-ink"
+      role="status"
+    >
+      <UIcon name="i-lucide-lock" class="size-5 text-ink-2" />
+      บันทึกถูกล็อก แก้ไขไม่ได้
+    </p>
+
     <UForm
       :schema="logEntrySchema"
       :state="state"
       :disabled="locked"
-      class="space-y-5"
+      class="surface space-y-5 p-5 sm:p-7"
       @submit="onSubmit"
     >
       <UFormField
@@ -186,65 +196,72 @@ const fields = [
           autoresize
           size="xl"
           class="w-full"
-          :ui="{ base: 'rounded-none' }"
         />
       </UFormField>
 
-      <UFormField label="ชั่วโมงทำงาน" name="hours" required>
-        <UInputNumber
-          v-model="state.hours"
-          :min="0.5"
-          :max="24"
-          :step="0.5"
-          size="xl"
-          class="w-40"
-          :ui="{ base: 'min-h-11 rounded-none' }"
-        />
-      </UFormField>
+      <div class="grid gap-5 sm:grid-cols-[10rem_minmax(0,1fr)]">
+        <UFormField label="ชั่วโมงทำงาน" name="hours" required>
+          <UInputNumber
+            v-model="state.hours"
+            :min="0.5"
+            :max="24"
+            :step="0.5"
+            size="xl"
+            class="w-full"
+            :ui="{ base: 'min-h-11 tabular-nums' }"
+          />
+        </UFormField>
 
-      <UFormField label="แท็กสกิล" name="tags" help="เลือกแท็กเดิมหรือพิมพ์แล้วกดสร้างใหม่">
-        <UInputMenu
-          v-model="state.tags"
-          v-model:search-term="tagSearch"
-          :items="tagItems"
-          multiple
-          create-item
-          ignore-filter
-          placeholder="เช่น Vue, SQL, ประชุมลูกค้า"
-          size="xl"
-          class="w-full"
-          :ui="{ base: 'rounded-none' }"
-          @create="addTag"
-        />
-      </UFormField>
+        <UFormField label="แท็กสกิล" name="tags" help="เลือกแท็กเดิมหรือพิมพ์แล้วกดสร้างใหม่">
+          <UInputMenu
+            v-model="state.tags"
+            v-model:search-term="tagSearch"
+            :items="tagItems"
+            multiple
+            create-item
+            ignore-filter
+            placeholder="เช่น Vue, SQL, ประชุมลูกค้า"
+            size="xl"
+            class="w-full"
+            @create="addTag"
+          />
+        </UFormField>
+      </div>
 
-      <p
-        v-if="locked"
-        class="flex min-h-12 items-center justify-center gap-2 bg-elevated font-bold"
-        role="status"
+      <div
+        v-if="!locked"
+        class="sticky bottom-0 -mx-5 -mb-5 flex justify-end rounded-b-[var(--radius-card)] border-t border-rule bg-paper-2 px-5 py-4 sm:static sm:mx-0 sm:mb-0 sm:px-0 sm:pb-0"
       >
-        <UIcon name="i-lucide-lock" class="size-5" />
-        บันทึกถูกล็อก แก้ไขไม่ได้
-      </p>
-      <UButton
-        v-else
-        type="submit"
-        label="บันทึก"
-        block
-        size="xl"
-        :loading="saving"
-        class="min-h-12 rounded-none bg-safety font-bold text-[#111] hover:bg-safety/85 active:bg-safety/75"
-      />
+        <UButton
+          type="submit"
+          label="บันทึก"
+          size="xl"
+          :loading="saving"
+          class="btn-primary min-h-12 w-full justify-center sm:w-auto sm:px-10"
+        />
+      </div>
     </UForm>
 
     <section class="mt-8 space-y-3" aria-labelledby="files-heading">
-      <h2 id="files-heading" class="text-lg font-bold">ไฟล์แนบ</h2>
-      <p v-if="!savedAt" class="text-sm text-muted">บันทึกวันนี้ก่อน แล้วจึงแนบไฟล์ได้</p>
+      <h2 id="files-heading" class="text-xl font-medium text-ink">ไฟล์แนบ</h2>
+      <p v-if="!savedAt" class="text-sm text-ink-2">บันทึกวันนี้ก่อน แล้วจึงแนบไฟล์ได้</p>
       <template v-else>
-        <ul v-if="files.length" class="space-y-1">
+        <ul v-if="files.length" class="space-y-2">
           <li v-for="(f, i) in files" :key="f.id">
-            <ULink :href="`/api/attachments/${f.id}`" external class="underline">
-              {{ fileLabel(f, i) }}
+            <ULink
+              :href="`/api/attachments/${f.id}`"
+              external
+              class="flex min-h-14 items-center gap-3 rounded-[var(--radius-tile)] bg-paper-2 px-3 text-ink transition-colors duration-100 hover:bg-paper-3"
+            >
+              <span class="grid size-9 place-items-center rounded-full bg-lilac">
+                <UIcon
+                  :name="f.mime === 'application/pdf' ? 'i-lucide-file-text' : 'i-lucide-image'"
+                  class="size-4"
+                  aria-hidden="true"
+                />
+              </span>
+              <span class="flex-1">{{ fileLabel(f, i) }}</span>
+              <UIcon name="i-lucide-external-link" class="size-4 text-ink-2" aria-hidden="true" />
             </ULink>
           </li>
         </ul>
@@ -257,11 +274,12 @@ const fields = [
           :description="`${typeNames} ไม่เกิน ${maxMb} MB ต่อไฟล์`"
           icon="i-lucide-paperclip"
           class="min-h-28 w-full"
+          :ui="{ base: 'rounded-[var(--radius-card)] bg-paper-2' }"
         />
       </template>
     </section>
 
     <!-- ADV-2: ตอบคอมเมนต์อาจารย์ได้เมื่อมีบันทึกแล้ว (แม้ถูกล็อก) -->
     <CommentThread v-if="savedAt" class="mt-8" :endpoint="`/api/logs/${today}/comments`" />
-  </UContainer>
+  </div>
 </template>

@@ -26,72 +26,75 @@ async function onSubmit(event: FormSubmitEvent<LoginInput>) {
 </script>
 
 <template>
-  <div class="flex min-h-screen items-center justify-center bg-white px-4 py-8">
-    <UCard
-      class="w-full max-w-sm rounded-none border border-concrete shadow-none"
-      :ui="{ root: 'rounded-none ring-0', body: 'p-5 sm:p-8' }"
+  <div class="grid min-h-screen gap-3 bg-paper p-3 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+    <section
+      class="flex flex-col justify-end gap-2 rounded-[var(--radius-card)] bg-mint px-6 pt-16 pb-8 text-ink md:p-12"
     >
-      <div class="mb-8 space-y-2">
-        <h1 class="text-4xl font-extrabold tracking-tight text-[#111]">JodJob</h1>
-        <p class="text-sm text-muted">จดวันละนาที จนจบฝึกงาน</p>
-      </div>
+      <h1 class="text-5xl font-normal md:text-6xl">JodJob</h1>
+      <p class="text-lg text-ink-2">จดวันละนาที จนจบฝึกงาน</p>
+    </section>
 
-      <UAlert
-        v-if="errorMessage"
-        class="mb-5"
-        color="error"
-        variant="subtle"
-        icon="i-lucide-circle-alert"
-        :description="errorMessage"
-        role="alert"
-      />
+    <div class="flex items-start justify-center px-4 py-8 md:items-center md:py-12">
+      <div class="surface w-full max-w-md p-6 sm:p-8">
+        <h2 class="mb-6 text-2xl font-medium text-ink">เข้าสู่ระบบ</h2>
 
-      <UForm :schema="loginSchema" :state="state" class="space-y-5" @submit="onSubmit">
-        <UFormField label="อีเมล" name="email">
-          <UInput
-            v-model="state.email"
-            type="email"
-            autocomplete="email"
-            inputmode="email"
-            placeholder="name@example.com"
-            size="xl"
-            class="w-full"
-            :ui="{ base: 'min-h-11 rounded-none' }"
-          />
-        </UFormField>
-
-        <UFormField label="รหัสผ่าน" name="password">
-          <UInput
-            v-model="state.password"
-            :type="showPassword ? 'text' : 'password'"
-            autocomplete="current-password"
-            size="xl"
-            class="w-full"
-            :ui="{ base: 'min-h-11 rounded-none', trailing: 'pe-1' }"
-          >
-            <template #trailing>
-              <UButton
-                color="neutral"
-                variant="link"
-                class="size-11 justify-center"
-                :icon="showPassword ? 'i-lucide-eye-off' : 'i-lucide-eye'"
-                :aria-label="showPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'"
-                :aria-pressed="showPassword"
-                @click="showPassword = !showPassword"
-              />
-            </template>
-          </UInput>
-        </UFormField>
-
-        <UButton
-          type="submit"
-          label="เข้าสู่ระบบ"
-          block
-          size="xl"
-          :loading="loading"
-          class="min-h-12 rounded-none bg-safety font-bold text-[#111] hover:bg-safety/85 active:bg-safety/75"
+        <UAlert
+          v-if="errorMessage"
+          class="mb-5"
+          color="error"
+          variant="subtle"
+          icon="i-lucide-circle-alert"
+          :description="errorMessage"
+          role="alert"
         />
-      </UForm>
-    </UCard>
+
+        <UForm :schema="loginSchema" :state="state" class="space-y-5" @submit="onSubmit">
+          <UFormField label="อีเมล" name="email">
+            <UInput
+              v-model="state.email"
+              type="email"
+              autocomplete="email"
+              inputmode="email"
+              placeholder="name@example.com"
+              size="xl"
+              class="w-full"
+              :ui="{ base: 'min-h-12 bg-paper-2' }"
+            />
+          </UFormField>
+
+          <UFormField label="รหัสผ่าน" name="password">
+            <UInput
+              v-model="state.password"
+              :type="showPassword ? 'text' : 'password'"
+              autocomplete="current-password"
+              size="xl"
+              class="w-full"
+              :ui="{ base: 'min-h-12 bg-paper-2', trailing: 'pe-1' }"
+            >
+              <template #trailing>
+                <UButton
+                  color="neutral"
+                  variant="link"
+                  class="size-11 justify-center"
+                  :icon="showPassword ? 'i-lucide-eye-off' : 'i-lucide-eye'"
+                  :aria-label="showPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'"
+                  :aria-pressed="showPassword"
+                  @click="showPassword = !showPassword"
+                />
+              </template>
+            </UInput>
+          </UFormField>
+
+          <UButton
+            type="submit"
+            label="เข้าสู่ระบบ"
+            block
+            size="xl"
+            :loading="loading"
+            class="btn-primary min-h-12"
+          />
+        </UForm>
+      </div>
+    </div>
   </div>
 </template>
