@@ -4,6 +4,7 @@ import type {
   ResetPasswordResponse,
   UserUpdateBody
 } from '#shared/schemas/user-admin'
+import type { CompanyItem } from '#shared/schemas/company'
 
 useHead({ title: 'รายละเอียดผู้ใช้ | JodJob' })
 
@@ -18,7 +19,17 @@ const loadError = computed(() =>
     : ''
 )
 
-const form = reactive({ name: '', studentCode: '', position: '' })
+const NO_COMPANY = 'none'
+const form = reactive({ name: '', studentCode: '', position: '', companyId: NO_COMPANY })
+// ตัวเลือกบริษัท (ADM-5) โหลดฝั่ง client พอ ใช้เฉพาะบัญชีนักศึกษา
+const { data: companies } = useFetch<CompanyItem[]>('/api/admin/companies', {
+  server: false,
+  default: () => []
+})
+const companyItems = computed(() => [
+  { label: 'ไม่ระบุบริษัท', value: NO_COMPANY },
+  ...companies.value.map((c) => ({ label: c.name, value: c.id }))
+])
 watch(
   user,
   (u) => {
@@ -26,6 +37,7 @@ watch(
     form.name = u.name
     form.studentCode = u.studentCode ?? ''
     form.position = u.position ?? ''
+    form.companyId = u.companyId ?? NO_COMPANY
   },
   { immediate: true }
 )
@@ -69,6 +81,7 @@ function save() {
   if (isStudent.value) {
     body.studentCode = form.studentCode
     body.position = form.position
+    body.companyId = form.companyId === NO_COMPANY ? null : form.companyId
   }
   return run(
     async () => {
@@ -221,6 +234,9 @@ const dateTime = new Intl.DateTimeFormat('th-TH', {
           </UFormField>
           <UFormField label="ตำแหน่ง" name="position">
             <UInput v-model="form.position" maxlength="200" class="w-full" />
+          </UFormField>
+          <UFormField label="บริษัท" name="companyId">
+            <USelect v-model="form.companyId" :items="companyItems" class="w-full" />
           </UFormField>
         </template>
         <p class="text-sm text-muted">อีเมลและ role แก้ได้เฉพาะซูเปอร์แอดมิน</p>

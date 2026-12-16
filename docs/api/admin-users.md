@@ -27,6 +27,8 @@
   cohortId: string | null,
   cohortName: string | null,
   position: string | null,
+  companyId: string | null, // ADM-5
+  companyName: string | null,
   createdAt: string // ISO 8601
 }
 ```
@@ -62,12 +64,14 @@ body ตรวจด้วย `userUpdateSchema` (strict: ส่งฟิลด�
 | `name`        | string         | 1–200 ตัว                                    |
 | `studentCode` | string         | 1–20 ตัว ไม่ซ้ำ เฉพาะบัญชีนักศึกษา              |
 | `position`    | string \| null | ไม่เกิน 200 ตัว ว่างหรือ null = ลบ เฉพาะบัญชีนักศึกษา |
+| `companyId`   | uuid \| null   | บริษัทที่ฝึกงาน (ADM-5) null = ไม่ผูก เฉพาะบัญชีนักศึกษา |
 
 | status | เมื่อไร                                         |
 | ------ | ---------------------------------------------- |
 | 200    | `AdminUserItem` หลังแก้                         |
-| 400    | body ไม่ผ่าน schema หรือแก้รหัส/ตำแหน่งของบัญชีที่ไม่ใช่นักศึกษา |
+| 400    | body ไม่ผ่าน schema หรือแก้รหัส/ตำแหน่ง/บริษัทของบัญชีที่ไม่ใช่นักศึกษา |
 | 409    | รหัสนักศึกษาซ้ำ                                  |
+| 422    | `{ message: 'ไม่พบบริษัทที่เลือก' }` companyId ไม่มีในระบบ |
 
 audit `user_updated` detail `{ before, after }` เฉพาะฟิลด์ที่เปลี่ยนจริง (ไม่เปลี่ยนอะไรไม่เขียน audit)
 

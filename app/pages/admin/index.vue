@@ -4,6 +4,7 @@ useHead({ title: 'แอดมิน | JodJob' })
 const menu = [
   { to: '/admin/import', label: 'นำเข้ารายชื่อนักศึกษา', hint: 'อัปโหลด CSV สร้างบัญชีนักศึกษา' },
   { to: '/admin/cohorts', label: 'รุ่นและจับคู่อาจารย์', hint: 'สร้างรุ่น จับคู่อาจารย์ที่ปรึกษา' },
+  { to: '/admin/companies', label: 'บริษัทที่ฝึกงาน', hint: 'รายชื่อบริษัท ที่อยู่ และพิกัด' },
   { to: '/admin/users', label: 'จัดการผู้ใช้', hint: 'เปิด/ปิดบัญชี และบทบาท' },
   { to: '/admin/audit', label: 'Audit log', hint: 'ดูประวัติการใช้งานระบบ' }
 ]

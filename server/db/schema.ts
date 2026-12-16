@@ -15,6 +15,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
   varchar
 } from 'drizzle-orm/pg-core'
@@ -108,7 +109,9 @@ export const companies = pgTable(
   },
   (t) => [
     check('companies_lat_check', sql`${t.lat} IS NULL OR (${t.lat} BETWEEN -90 AND 90)`),
-    check('companies_lng_check', sql`${t.lng} IS NULL OR (${t.lng} BETWEEN -180 AND 180)`)
+    check('companies_lng_check', sql`${t.lng} IS NULL OR (${t.lng} BETWEEN -180 AND 180)`),
+    // ชื่อซ้ำไม่ได้แบบไม่สนตัวพิมพ์ (ADM-5)
+    uniqueIndex('companies_name_unique').on(sql`lower(${t.name})`)
   ]
 )
 
