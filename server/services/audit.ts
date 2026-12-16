@@ -27,6 +27,7 @@ export type AuditEvent =
   | 'slot_booked'
   | 'report_created'
   | 'report_updated'
+  | 'report_exported'
 
 export interface AuditEntry {
   actorId?: string | null

@@ -99,6 +99,19 @@ npm run db:seed          # ลบข้อมูลเดิมแล้วใ�
 - ควรมีซูเปอร์แอดมินอย่างน้อย 2 คน ถ้ามีคนเดียวแล้วลืมรหัส ไม่มีใครรีเซ็ตให้ได้ (คำสั่งสร้างคนแรกจะไม่ยอมทำงานเมื่อมีซูเปอร์แอดมินอยู่แล้ว)
 - คำสั่งนี้พิมพ์รหัสผ่านครั้งแรกออกหน้าจอ บน Docker ให้รันด้วย `docker compose exec app node .output/server/create-superadmin.mjs ...` หรือ `docker compose run --rm ...` เพื่อไม่ให้รหัสค้างใน log ของ container
 
+### ติดตั้งฟอนต์และแปลง PDF (RPT-2)
+
+นักศึกษาดาวน์โหลดเล่มได้ 2 แบบที่หน้า `/student/report`: Word (`.docx` สร้างด้วยไลบรารี `docx` ใช้ได้ทุกเครื่อง) และ PDF (แปลงจาก `.docx` ด้วย LibreOffice)
+
+- เครื่องที่ไม่มี LibreOffice: ปุ่ม PDF ตอบ 503 "ระบบแปลง PDF ยังไม่พร้อมใช้งาน" ส่วน Word ใช้ได้ปกติ
+- รัน PDF ในเครื่อง: ติดตั้ง LibreOffice แล้วให้คำสั่ง `soffice` อยู่ใน PATH หรือตั้ง `NUXT_SOFFICE_PATH` เป็น path เต็ม
+  เช่น `NUXT_SOFFICE_PATH="C:\Program Files\LibreOffice\program\soffice.exe"` (ค่าเริ่มต้น `soffice`) หรือใช้ image production ด้านล่าง
+- image production (`Dockerfile` stage `production`) ติดตั้ง `libreoffice-writer`, `font-noto-thai`, `font-dejavu`, `fontconfig` ให้แล้ว
+- ฟอนต์ TH Sarabun New ไม่อยู่ใน Git ต้องวางเอง: คัดลอก `THSarabunNew*.ttf` 4 ไฟล์ไปไว้ที่ `docker/fonts/` ก่อน `docker build`
+  (รายละเอียดใน `docker/fonts/README.md`) ถ้าไม่วาง image ยัง build ได้แต่ PDF ใช้ Noto Sans Thai แทน ขนาดตัวอักษรจะไม่ตรงกับ Word
+  ส่วนไฟล์ `.docx` ระบุฟอนต์ TH Sarabun New เสมอ Word ของผู้ใช้ต้องมีฟอนต์นี้ (Windows ของมหาวิทยาลัยส่วนใหญ่มีอยู่แล้ว)
+- จำกัดการแปลง PDF: คนละ 1 งานพร้อมกัน (429) ทั้ง process ไม่เกิน 2 งาน (503) แต่ละงาน timeout 60 วินาที
+
 ## CI/CD
 
 ### CI (`.github/workflows/ci.yml`)

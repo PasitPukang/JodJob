@@ -24,6 +24,14 @@ export const reportUpdateSchema = z
 export type ReportUpdateInput = z.input<typeof reportUpdateSchema>
 export type ReportUpdateBody = z.output<typeof reportUpdateSchema>
 
+// วันที่แบบไทย (พ.ศ.) เช่น "2 พ.ย. 2569" ใช้ทั้ง preview และไฟล์ export ให้ตรงกัน
+const thaiDateFmt = new Intl.DateTimeFormat('th-TH', {
+  dateStyle: 'medium',
+  timeZone: 'Asia/Bangkok'
+})
+export const formatThaiDate = (d: string): string =>
+  thaiDateFmt.format(new Date(`${d}T12:00:00+07:00`))
+
 export type ReportStatus = 'draft' | 'submitted' | 'revise' | 'approved'
 
 // แก้ได้เฉพาะ draft และ revise (submitted/approved แก้ไม่ได้)

@@ -31,7 +31,8 @@ export const AUDIT_ACTION_FILTERS = [
   'slot_created',
   'slot_booked',
   'report_created',
-  'report_updated'
+  'report_updated',
+  'report_exported'
 ] as const
 
 const dateParam = z.iso.date({ error: 'วันที่ไม่ถูกต้อง' })

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ReportResponse } from '#shared/schemas/report'
-import { REPORT_TEXT_MAX } from '#shared/schemas/report'
+import { REPORT_TEXT_MAX, formatThaiDate as fmt } from '#shared/schemas/report'
 
 useHead({ title: 'รูปเล่มรายงาน | JodJob' })
 
@@ -61,8 +61,34 @@ async function save() {
   }
 }
 
-const dateFmt = new Intl.DateTimeFormat('th-TH', { dateStyle: 'medium', timeZone: 'Asia/Bangkok' })
-const fmt = (d: string) => dateFmt.format(new Date(`${d}T12:00:00+07:00`))
+// PDF ใช้ $fetch (ไม่ใช่ลิงก์ตรง) เพื่อแสดงข้อความ error เช่น 503 เมื่อระบบแปลง PDF ยังไม่พร้อม
+const pdfBusy = ref(false)
+async function downloadPdf() {
+  pdfBusy.value = true
+  actionError.value = ''
+  try {
+    const blob = await $fetch<Blob>('/api/me/report/export.pdf', { responseType: 'blob' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `report-v${report.value?.version ?? 1}.pdf`
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 10_000)
+  } catch (e) {
+    // responseType blob ทำให้ body ของ error เป็น Blob ต้องอ่านเป็น JSON เอง
+    const body = (e as { data?: unknown })?.data
+    let message = 'ดาวน์โหลด PDF ไม่สำเร็จ'
+    if (body instanceof Blob) {
+      message = await body
+        .text()
+        .then((t) => (JSON.parse(t) as { message?: string }).message ?? message)
+        .catch(() => message)
+    }
+    actionError.value = message
+  } finally {
+    pdfBusy.value = false
+  }
+}
 const statusLabel: Record<string, string> = {
   draft: 'ฉบับร่าง',
   submitted: 'ส่งแล้ว',
@@ -128,7 +154,31 @@ const statusLabel: Record<string, string> = {
         </div>
       </form>
 
-      <h2 class="mb-3 text-xl font-bold">ตัวอย่างเล่ม</h2>
+      <div class="mb-3 flex flex-wrap items-start justify-between gap-3">
+        <h2 class="text-xl font-bold">ตัวอย่างเล่ม</h2>
+        <div class="flex flex-wrap gap-2">
+          <UButton
+            to="/api/me/report/export.docx"
+            external
+            download
+            label="ดาวน์โหลด Word"
+            icon="i-lucide-file-text"
+            variant="outline"
+            class="min-h-11"
+          />
+          <div>
+            <UButton
+              label="ดาวน์โหลด PDF"
+              icon="i-lucide-file-down"
+              variant="outline"
+              class="min-h-11"
+              :loading="pdfBusy"
+              @click="downloadPdf"
+            />
+            <p class="mt-1 text-xs text-muted">PDF อาจใช้เวลาสร้างสักครู่</p>
+          </div>
+        </div>
+      </div>
       <article class="space-y-8 border border-default p-4 sm:p-6">
         <section class="space-y-1 text-center">
           <p v-if="report.cover.facultyName">{{ report.cover.facultyName }}</p>
