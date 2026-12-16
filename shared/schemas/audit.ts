@@ -19,7 +19,12 @@ export const AUDIT_ACTION_FILTERS = [
   'user_activated',
   'user_deactivated',
   'password_reset',
-  'account_unlocked'
+  'account_unlocked',
+  'cohort_created',
+  'cohort_updated',
+  'advisor_changed',
+  'company_created',
+  'company_updated'
 ] as const
 
 const dateParam = z.iso.date({ error: 'วันที่ไม่ถูกต้อง' })

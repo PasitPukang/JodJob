@@ -13,7 +13,7 @@ import type {
   UserUpdateBody
 } from '../../shared/schemas/user-admin'
 import type { Db } from '../db'
-import { cohorts, sessions, students, users } from '../db/schema'
+import { cohorts, companies, sessions, students, users } from '../db/schema'
 import { recordAudit } from './audit'
 import { isLocked } from './auth'
 import { generatePassword } from './import'
@@ -53,7 +53,8 @@ export function userIdParam(event: H3Event): string {
 const MUTATION_ERRORS = {
   not_found: { statusCode: 404, message: 'ไม่พบผู้ใช้' },
   forbidden: { statusCode: 403, message: 'บัญชีแอดมินจัดการได้เฉพาะซูเปอร์แอดมิน' },
-  not_student: { statusCode: 400, message: 'รหัสนักศึกษาและตำแหน่งแก้ได้เฉพาะบัญชีนักศึกษา' },
+  not_student: { statusCode: 400, message: 'รหัสนักศึกษา ตำแหน่ง และบริษัทแก้ได้เฉพาะบัญชีนักศึกษา' },
+  company_not_found: { statusCode: 422, message: 'ไม่พบบริษัทที่เลือก' },
   conflict: { statusCode: 409, message: 'รหัสนักศึกษานี้ถูกใช้แล้ว' }
 } as const
 export function mutationError(kind: keyof typeof MUTATION_ERRORS) {
@@ -76,6 +77,8 @@ const itemFields = {
   cohortId: students.cohortId,
   cohortName: cohorts.name,
   position: students.position,
+  companyId: students.companyId,
+  companyName: companies.name,
   createdAt: users.createdAt
 }
 
@@ -85,6 +88,7 @@ function baseSelect(db: Pick<Db, 'select'>) {
     .from(users)
     .leftJoin(students, eq(students.userId, users.id))
     .leftJoin(cohorts, eq(cohorts.id, students.cohortId))
+    .leftJoin(companies, eq(companies.id, students.companyId))
 }
 
 function toItem(r: Awaited<ReturnType<typeof baseSelect>>[number], now: Date): AdminUserItem {
@@ -169,13 +173,15 @@ function isUniqueViolation(e: unknown): boolean {
   return err?.code === '23505' || err?.cause?.code === '23505'
 }
 
-// แก้ชื่อ รหัสนักศึกษา ตำแหน่ง (การผูกบริษัทอยู่ใน ADM-5) audit เฉพาะฟิลด์ที่เปลี่ยนจริง
+// แก้ชื่อ รหัสนักศึกษา ตำแหน่ง บริษัท (ADM-5) audit เฉพาะฟิลด์ที่เปลี่ยนจริง
 export async function updateUser(
   db: Db,
   id: string,
   input: UserUpdateBody,
   { actorId, ip = null, now = new Date() }: AdminContext
-): Promise<MutationResult | { kind: 'not_student' } | { kind: 'conflict' }> {
+): Promise<
+  MutationResult | { kind: 'not_student' } | { kind: 'conflict' } | { kind: 'company_not_found' }
+> {
   try {
     return await db.transaction(async (tx) => {
       const row = await lockUser(tx, id)
@@ -183,8 +189,18 @@ export async function updateUser(
       // แก้บัญชีแอดมินคนอื่นเป็นสิทธิ์ซูเปอร์แอดมิน แก้ชื่อตัวเองได้
       if (isProtectedRole(row.role) && row.id !== actorId) return { kind: 'forbidden' }
       const [student] = await tx.select().from(students).where(eq(students.userId, id))
-      if ((input.studentCode !== undefined || input.position !== undefined) && !student) {
+      const studentOnly = [input.studentCode, input.position, input.companyId]
+      if (studentOnly.some((v) => v !== undefined) && !student) {
         return { kind: 'not_student' }
+      }
+      // FOR SHARE กันบริษัทถูกแก้ระหว่างผูก (ไม่มีการลบบริษัท แต่ล็อกไว้ให้ชัด)
+      if (input.companyId) {
+        const [company] = await tx
+          .select({ id: companies.id })
+          .from(companies)
+          .where(eq(companies.id, input.companyId))
+          .for('share')
+        if (!company) return { kind: 'company_not_found' }
       }
 
       const before: Record<string, unknown> = {}
@@ -201,12 +217,14 @@ export async function updateUser(
       }
       const codeChanged = diff('studentCode', student?.studentCode, input.studentCode)
       const positionChanged = diff('position', student?.position, input.position)
-      if (codeChanged || positionChanged) {
+      const companyChanged = diff('companyId', student?.companyId, input.companyId)
+      if (codeChanged || positionChanged || companyChanged) {
         await tx
           .update(students)
           .set({
             ...(codeChanged && { studentCode: input.studentCode }),
-            ...(positionChanged && { position: input.position })
+            ...(positionChanged && { position: input.position }),
+            ...(companyChanged && { companyId: input.companyId })
           })
           .where(eq(students.userId, id))
       }

@@ -43,7 +43,9 @@ export const userUpdateSchema = z
       .max(200, { error: 'ตำแหน่งยาวเกิน 200 ตัว' })
       .transform((v) => v || null)
       .nullable()
-      .optional()
+      .optional(),
+    // ผูกบริษัท (ADM-5) null = ไม่ผูกบริษัท
+    companyId: z.uuid({ error: 'บริษัทไม่ถูกต้อง' }).nullable().optional()
   })
   .refine((v) => Object.values(v).some((x) => x !== undefined), {
     error: 'ไม่มีข้อมูลที่จะแก้'
@@ -69,6 +71,8 @@ export interface AdminUserItem {
   cohortId: string | null
   cohortName: string | null
   position: string | null
+  companyId: string | null
+  companyName: string | null
   createdAt: string
 }
 
