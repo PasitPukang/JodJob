@@ -25,6 +25,8 @@ export type AuditEvent =
   | 'company_updated'
   | 'slot_created'
   | 'slot_booked'
+  | 'report_created'
+  | 'report_updated'
   | 'holiday_created'
   | 'holiday_deleted'
   | 'holidays_imported'
