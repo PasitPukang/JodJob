@@ -37,6 +37,7 @@ const roleLook = {
     tabs: [
       { label: 'แอดมิน', to: '/admin' },
       { label: 'ตั้งค่า', to: '/superadmin/settings' },
+      { label: 'วันหยุด', to: '/superadmin/holidays' },
       { label: 'สถานะระบบ', to: '/superadmin/status' }
     ]
   }

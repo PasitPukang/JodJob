@@ -6,7 +6,7 @@
 ## GET `/api/advisor/students`
 
 `requireRole(event, 'advisor')` ดึงรายชื่อใน query เดียว (JOIN `users`, `cohorts`, `log_entries` + GROUP BY ไม่ N+1)
-คำนวณวันขาดด้วย `workdaysBetween` นิยามเดียวกับ `/api/me/summary` (LOG-3): วันทำงานตั้งแต่วันเริ่มรุ่นถึงวันนี้ (ไม่เกินวันจบรุ่น) ที่ยังไม่มีบันทึก
+คำนวณวันขาดด้วย `workdaysBetween` นิยามเดียวกับ `/api/me/summary` (LOG-3): วันทำงานตั้งแต่วันเริ่มรุ่นถึงวันนี้ (ไม่เกินวันจบรุ่น) ที่ไม่ใช่วันหยุด (SYS-3) และยังไม่มีบันทึก
 เรียงวันขาดมากสุดก่อน เท่ากันเรียงตาม `studentCode`
 
 `200 { students: AdvisorStudent[] }`

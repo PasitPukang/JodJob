@@ -70,7 +70,7 @@ multipart field `file` 1 ไฟล์ ต้องบันทึกของว
 | startDate  | string                     | วันเริ่มรุ่น (`cohorts.start_date`)                    |
 | endDate    | string                     | วันนี้ตามเวลาไทย แต่ไม่เกินวันจบรุ่น                     |
 | totalHours | number                     | `SUM(hours)` ของบันทึกทั้งหมด                         |
-| workdays   | number                     | จำนวนวันจันทร์–ศุกร์ในช่วง (ยังไม่ตัดวันหยุดนักขัตฤกษ์)     |
+| workdays   | number                     | จำนวนวันจันทร์–ศุกร์ในช่วง (ไม่นับวันหยุด SYS-3)         |
 | logged     | `{ date, hours }[]`        | บันทึกทุกวัน เรียงตามวันที่                             |
 | missing    | string[]                   | วันทำงานในช่วงที่ยังไม่มีบันทึก (หน้าปฏิทินแสดงสีแดง)       |
 
