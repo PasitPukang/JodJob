@@ -18,7 +18,16 @@ const loadError = computed(() =>
 
 <template>
   <UContainer class="max-w-3xl px-4 py-6">
-    <h1 class="mb-4 text-3xl font-extrabold tracking-tight">นักศึกษาที่ดูแล</h1>
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <h1 class="text-3xl font-extrabold tracking-tight">นักศึกษาที่ดูแล</h1>
+      <UButton
+        to="/advisor/slots"
+        label="รอบพรีเซ็น"
+        color="neutral"
+        variant="outline"
+        class="min-h-11"
+      />
+    </div>
 
     <UAlert
       v-if="loadError"
