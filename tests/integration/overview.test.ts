@@ -1,10 +1,21 @@
 // integration test ของ ADM-6 กับ PostgreSQL จริง: รัน `npm run test:integration` (ต้องตั้ง DATABASE_URL)
 import { randomUUID } from 'node:crypto'
+import { and, eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createDb } from '../../server/db'
-import { cohorts, companies, logEntries, reports, students, users } from '../../server/db/schema'
-import { countMissing } from '../../server/services/advisor'
+import {
+  cohorts,
+  companies,
+  holidays,
+  logEntries,
+  reports,
+  students,
+  users
+} from '../../server/db/schema'
+import { countMissing, listAdvisedStudents } from '../../server/services/advisor'
+import { listHolidayDates } from '../../server/services/holidays'
 import { getOverview } from '../../server/services/overview'
+import { getSummary } from '../../server/services/summary'
 import { listUsers } from '../../server/services/users-admin'
 import { workdaysBetween } from '../../server/utils/workdays'
 
@@ -135,5 +146,117 @@ describe.skipIf(!databaseUrl)('ADM-6 ภาพรวมรุ่นกับฐ�
     expect(await idsOf('report_none')).toEqual([userIds.s2])
     // s4 ไม่มีอาจารย์แต่ปิดใช้งาน จึงไม่อยู่ในรายชื่อ
     expect(await idsOf('no_advisor')).toEqual([userIds.s2])
+  })
+})
+
+// SYS-3: วันหยุดไม่นับเป็นวันขาด ทั้ง SQL ของภาพรวม (ADM-6) countMissing ของหน้าอาจารย์ (ADV-1)
+// และ getSummary ของปฏิทินนักศึกษา (LOG-3) ต้องได้ตัวเลขเดียวกัน
+// ใช้ปี 2031 ที่ไม่มี test อื่นใช้ เพราะตาราง holidays ใช้ร่วมทั้งระบบ
+describe.skipIf(!databaseUrl)('SYS-3 วันขาดไม่นับวันหยุด ทุกหน้าตรงกัน', () => {
+  let conn: ReturnType<typeof createDb>
+  const tag = randomUUID().slice(0, 8)
+  // จันทร์ 2031-03-03 ถึงศุกร์ 2031-03-14 = 10 วันทำงาน หยุดพุธ 2031-03-05 เหลือ 9
+  const start = '2031-03-03'
+  const end = '2031-06-30'
+  const today = '2031-03-14'
+  const holiday = '2031-03-05'
+  const now = new Date('2031-03-14T05:00:00Z')
+  let cohortId: string
+  let advisorId: string
+  const ids: Record<'h3' | 'h4', { userId: string; studentId: string }> = {} as never
+  const logged: Record<'h3' | 'h4', string[]> = {} as never
+
+  beforeAll(async () => {
+    conn = createDb(databaseUrl!, { max: 2, onnotice: () => {} })
+    await conn.db
+      .insert(holidays)
+      .values({ date: holiday, name: `it-${tag}` })
+      .onConflictDoNothing()
+    const [advisor] = await conn.db
+      .insert(users)
+      .values({
+        email: `it-${tag}-hadv@jodjob.test`,
+        name: 'อาจารย์ทดสอบ',
+        role: 'advisor',
+        passwordHash: 'not-used',
+        mustChangePassword: false
+      })
+      .returning({ id: users.id })
+    advisorId = advisor!.id
+    const [cohort] = await conn.db
+      .insert(cohorts)
+      .values({ name: `it-${tag}-h`, startDate: start, endDate: end })
+      .returning({ id: cohorts.id })
+    cohortId = cohort!.id
+
+    const days = workdaysBetween(start, today, new Set([holiday]))
+    // h3 ขาด 3 วันพอดี (ไม่เกินเกณฑ์) ถ้านับวันหยุดเป็นวันขาดจะกลายเป็น 4 และติดกลุ่ม missing_logs
+    // h4 ขาด 4 วัน ติดกลุ่ม
+    logged.h3 = days.slice(3)
+    logged.h4 = days.slice(4)
+    for (const key of ['h3', 'h4'] as const) {
+      const [u] = await conn.db
+        .insert(users)
+        .values({
+          email: `it-${tag}-${key}@jodjob.test`,
+          name: `ทดสอบ ${key}`,
+          role: 'student',
+          passwordHash: 'not-used',
+          mustChangePassword: false
+        })
+        .returning({ id: users.id })
+      const [s] = await conn.db
+        .insert(students)
+        .values({ userId: u!.id, studentCode: `${tag}${key}`, cohortId, advisorId })
+        .returning({ id: students.id })
+      ids[key] = { userId: u!.id, studentId: s!.id }
+      await conn.db
+        .insert(logEntries)
+        .values(
+          logged[key].map((workDate) => ({ studentId: s!.id, workDate, hours: 8, did: 'ทดสอบ' }))
+        )
+    }
+  })
+
+  afterAll(async () => {
+    if (conn) {
+      await conn.db
+        .delete(holidays)
+        .where(and(eq(holidays.date, holiday), eq(holidays.name, `it-${tag}`)))
+      await conn.client.end()
+    }
+  })
+
+  it('ภาพรวมแอดมินและรายชื่อกลุ่ม missing_logs ไม่นับวันหยุด', async () => {
+    const overview = await getOverview(conn.db, cohortId, today)
+    expect(overview).toMatchObject({ students: 2, groups: { missing_logs: 1 } })
+    const missingIds = (
+      await listUsers(conn.db, { cohortId, group: 'missing_logs', page: 1, limit: 100 }, now)
+    ).items.map((u) => u.id)
+    expect(missingIds).toEqual([ids.h4.userId])
+  })
+
+  it('countMissing กับวันหยุดจาก listHolidayDates ตรงกับ SQL', async () => {
+    const hs = await listHolidayDates(conn.db, start, today)
+    expect(hs.has(holiday)).toBe(true)
+    expect([
+      countMissing(start, end, today, logged.h3, hs),
+      countMissing(start, end, today, logged.h4, hs)
+    ]).toEqual([
+      { workdays: 9, missingDays: 3 },
+      { workdays: 9, missingDays: 4 }
+    ])
+  })
+
+  it('หน้าอาจารย์และปฏิทินนักศึกษาไม่นับวันหยุด', async () => {
+    const advised = await listAdvisedStudents(conn.db, advisorId, today)
+    expect(advised.map((s) => [s.id, s.missingDays, s.workdays])).toEqual([
+      [ids.h4.studentId, 4, 9],
+      [ids.h3.studentId, 3, 9]
+    ])
+    const summary = await getSummary(conn.db, ids.h3.studentId, today)
+    expect(summary).toMatchObject({ workdays: 9 })
+    expect(summary!.missing).toHaveLength(3)
+    expect(summary!.missing).not.toContain(holiday)
   })
 })

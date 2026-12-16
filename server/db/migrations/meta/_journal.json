@@ -43,6 +43,13 @@
       "when": 1797395487416,
       "tag": "0005_system_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797407020960,
+      "tag": "0006_holidays",
+      "breakpoints": true
     }
   ]
 }

@@ -9,9 +9,9 @@ import {
   type OverviewGroup
 } from '../../shared/schemas/overview'
 import type { Db } from '../db'
-import { cohorts, logEntries, reports, students, users } from '../db/schema'
+import { cohorts, holidays, logEntries, reports, students, users } from '../db/schema'
 
-// วันขาด = วันจันทร์ถึงศุกร์ตั้งแต่วันเริ่มรุ่นถึงวันนี้ (ไม่เกินวันจบรุ่น) ที่ไม่มีบันทึก
+// วันขาด = วันจันทร์ถึงศุกร์ตั้งแต่วันเริ่มรุ่นถึงวันนี้ (ไม่เกินวันจบรุ่น) ที่ไม่ใช่วันหยุด (SYS-3) และไม่มีบันทึก
 // นิยามเดียวกับ countMissing ใน services/advisor.ts (integration test เทียบให้)
 function missingDays(today: string): SQL {
   return sql`(
@@ -19,6 +19,7 @@ function missingDays(today: string): SQL {
       generate_series(${cohorts.startDate}, least(${cohorts.endDate}, ${today}::date), interval '1 day') as d
     where ${cohorts.id} = ${students.cohortId}
       and extract(isodow from d) < 6
+      and not exists (select 1 from ${holidays} where ${holidays.date} = d::date)
       and not exists (
         select 1 from ${logEntries}
         where ${logEntries.studentId} = ${students.id} and ${logEntries.workDate} = d::date

@@ -4,8 +4,9 @@ import type { Db } from '../db'
 import { cohorts, logEntries, students } from '../db/schema'
 import type { LogSummary } from '../../shared/schemas/log'
 import { workdaysBetween } from '../utils/workdays'
+import { listHolidayDates } from './holidays'
 
-// วันขาด = วันทำงานในช่วงฝึกงานที่ยังไม่มีบันทึก ชั่วโมงสะสม SUM จากฐานข้อมูลตรงๆ
+// วันขาด = วันทำงานในช่วงฝึกงานที่ยังไม่มีบันทึก (ไม่นับวันหยุด SYS-3) ชั่วโมงสะสม SUM จากฐานข้อมูลตรงๆ
 export async function getSummary(
   db: Db,
   studentId: string,
@@ -29,7 +30,11 @@ export async function getSummary(
     .orderBy(asc(logEntries.workDate))
 
   const endDate = today < range.endDate ? today : range.endDate
-  const days = workdaysBetween(range.startDate, endDate)
+  const days = workdaysBetween(
+    range.startDate,
+    endDate,
+    await listHolidayDates(db, range.startDate, endDate)
+  )
   const has = new Set(logged.map((l) => l.date))
   return {
     startDate: range.startDate,
