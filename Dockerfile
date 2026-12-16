@@ -16,7 +16,7 @@ CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
 # ---------- build: สร้าง .output ----------
 FROM base AS build
 COPY . .
-RUN npm run build && npm run build:migrate
+RUN npm run build && npm run build:migrate && npm run build:superadmin
 
 # ---------- production: รันเฉพาะผลลัพธ์ที่ build แล้ว ----------
 FROM node:22-alpine AS production

@@ -17,8 +17,10 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx server/db/seed.ts",
+    "db:create-superadmin": "tsx server/db/create-superadmin.ts",
     "build:migrate": "esbuild server/db/migrate.ts --bundle --platform=node --format=esm --target=node22 --outfile=.output/migrate.mjs --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\"",
-    "db:migrate:prod": "node .output/migrate.mjs"
+    "db:migrate:prod": "node .output/migrate.mjs",
+    "build:superadmin": "esbuild server/db/create-superadmin.ts --bundle --platform=node --format=esm --target=node22 --external:@node-rs/argon2 --outfile=.output/server/create-superadmin.mjs --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\""
   },
   "dependencies": {
     "@iconify-json/lucide": "^1.2.166",

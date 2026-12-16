@@ -12,6 +12,7 @@ import type {
   LoginRedirect,
   Role
 } from '../../shared/schemas/auth'
+import { roleHome } from '../../shared/schemas/auth'
 import { recordAudit } from './audit'
 import { LOCK_MINUTES, MAX_FAILED_ATTEMPTS, SESSION_MAX_AGE_SECONDS } from './auth-config'
 
@@ -24,7 +25,7 @@ export const lockedMessage = (minutes: number) => `บัญชีถูกล�
 
 export function redirectFor(user: Pick<AuthUser, 'role' | 'mustChangePassword'>): LoginRedirect {
   if (user.mustChangePassword) return '/change-password'
-  return `/${user.role}`
+  return `/${roleHome(user.role)}`
 }
 
 export function isLocked(lockedUntil: Date | null, now: Date): boolean {
@@ -235,8 +236,9 @@ export function roleCheck(
 ): 401 | 403 | 'must_change_password' | null {
   if (!user) return 401
   if (user.mustChangePassword && !allowMustChange) return 'must_change_password'
-  if (roles.length > 0 && !roles.includes(user.role)) return 403
-  return null
+  if (roles.length === 0 || roles.includes(user.role)) return null
+  // superadmin ผ่านทุกด่านของ admin (SYS-1)
+  return user.role === 'superadmin' && roles.includes('admin') ? null : 403
 }
 
 export type ChangePasswordResult =
@@ -335,7 +337,7 @@ export interface StudentOwner {
 // แอดมินเข้าได้ทุกคน นักศึกษาเข้าได้เฉพาะของตัวเอง อาจารย์เข้าได้เฉพาะนักศึกษาที่ตัวเองดูแล
 export function studentAccessCheck(user: AuthUser, student: StudentOwner | null): boolean {
   if (!student) return false
-  if (user.role === 'admin') return true
+  if (user.role === 'admin' || user.role === 'superadmin') return true
   if (user.role === 'student') return student.userId === user.id
   return user.role === 'advisor' && student.advisorId === user.id
 }

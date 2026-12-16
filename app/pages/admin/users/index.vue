@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import { ROLES } from '#shared/schemas/auth'
+import { ROLES, ROLE_LABEL } from '#shared/schemas/auth'
 import { GROUP_LABEL, OVERVIEW_GROUPS, type OverviewGroup } from '#shared/schemas/overview'
-import { USERS_DEFAULT_LIMIT, type AdminUserPage } from '#shared/schemas/user-admin'
+import {
+  USERS_DEFAULT_LIMIT,
+  type AdminCreateResponse,
+  type AdminUserPage
+} from '#shared/schemas/user-admin'
 
 useHead({ title: 'จัดการผู้ใช้ | JodJob' })
 
 const ALL = 'all'
-const ROLE_LABEL = { student: 'นักศึกษา', advisor: 'อาจารย์นิเทศ', admin: 'แอดมิน' } as const
 const roleItems = [
   { label: 'ทุก role', value: ALL },
   ...ROLES.map((r) => ({ label: ROLE_LABEL[r], value: r }))
@@ -58,7 +61,9 @@ const query = computed(() => ({
 }))
 watch([q, () => filters.role, () => filters.cohortId, group], () => (page.value = 1))
 
-const { data, error, status } = await useFetch<AdminUserPage>('/api/admin/users', { query })
+const { data, error, status, refresh } = await useFetch<AdminUserPage>('/api/admin/users', {
+  query
+})
 const loadError = computed(() =>
   error.value
     ? ((error.value.data as { message?: string } | undefined)?.message ?? 'โหลดรายชื่อไม่สำเร็จ')
@@ -67,12 +72,97 @@ const loadError = computed(() =>
 const lastPage = computed(() =>
   Math.max(1, Math.ceil((data.value?.total ?? 0) / USERS_DEFAULT_LIMIT))
 )
+
+// เพิ่มบัญชีแอดมิน (SYS-1) เฉพาะซูเปอร์แอดมิน (server ตรวจซ้ำ)
+const { user: me } = useUserSession()
+const isSuper = computed(() => me.value?.role === 'superadmin')
+const newAdmin = reactive({ email: '', name: '' })
+const creating = ref(false)
+const addError = ref('')
+// รหัสเริ่มต้นแสดงครั้งเดียว ไม่เก็บลง storage ออกจากหน้าแล้วล้างทิ้ง
+const created = ref<{ email: string; password: string } | null>(null)
+const clearCreated = () => {
+  created.value = null
+}
+onBeforeRouteLeave(clearCreated)
+onBeforeUnmount(clearCreated)
+
+async function createAdmin() {
+  creating.value = true
+  addError.value = ''
+  created.value = null
+  try {
+    const res = await $fetch<AdminCreateResponse>('/api/admin/users', {
+      method: 'POST',
+      body: newAdmin
+    })
+    created.value = { email: res.user.email, password: res.password }
+    newAdmin.email = ''
+    newAdmin.name = ''
+    await refresh()
+  } catch (e) {
+    addError.value = (e as { data?: { message?: string } })?.data?.message ?? 'เพิ่มแอดมินไม่สำเร็จ'
+  } finally {
+    creating.value = false
+  }
+}
 </script>
 
 <template>
   <UContainer class="max-w-5xl px-4 py-6">
     <UButton to="/admin" label="กลับหน้าแอดมิน" variant="link" class="px-0" />
     <h1 class="mb-4 text-3xl font-extrabold tracking-tight">จัดการผู้ใช้</h1>
+
+    <section v-if="isSuper" class="mb-6 border border-concrete p-4" aria-labelledby="add-admin">
+      <h2 id="add-admin" class="mb-3 text-lg font-bold">เพิ่มแอดมิน</h2>
+      <form class="flex flex-wrap items-end gap-3" @submit.prevent="createAdmin">
+        <UFormField label="อีเมล" name="email" required>
+          <UInput v-model="newAdmin.email" type="email" maxlength="255" class="w-64" />
+        </UFormField>
+        <UFormField label="ชื่อ" name="name" required>
+          <UInput v-model="newAdmin.name" maxlength="200" class="w-64" />
+        </UFormField>
+        <UButton
+          type="submit"
+          label="เพิ่มแอดมิน"
+          class="min-h-11"
+          :loading="creating"
+          :disabled="creating"
+        />
+      </form>
+      <div aria-live="polite">
+        <UAlert
+          v-if="addError"
+          class="mt-3"
+          color="error"
+          variant="subtle"
+          icon="i-lucide-circle-alert"
+          :description="addError"
+          role="alert"
+        />
+        <UAlert
+          v-if="created"
+          class="mt-3"
+          color="warning"
+          variant="subtle"
+          icon="i-lucide-key-round"
+          :title="`รหัสผ่านเริ่มต้นของ ${created.email} (แสดงครั้งเดียว)`"
+        >
+          <template #description>
+            <code class="select-all font-mono text-lg">{{ created.password }}</code>
+          </template>
+          <template #actions>
+            <UButton
+              label="คัดลอกแล้ว/ปิด"
+              color="neutral"
+              variant="outline"
+              class="min-h-11"
+              @click="clearCreated"
+            />
+          </template>
+        </UAlert>
+      </div>
+    </section>
 
     <div class="mb-5 flex flex-wrap items-end gap-4">
       <UFormField label="ค้นหา" name="q">

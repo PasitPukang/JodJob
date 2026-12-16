@@ -15,11 +15,15 @@ export type AuditEvent =
   | 'user_deactivated'
   | 'password_reset'
   | 'account_unlocked'
+  | 'user_created'
+  | 'role_changed'
   | 'cohort_created'
   | 'cohort_updated'
   | 'advisor_changed'
   | 'company_created'
   | 'company_updated'
+  | 'slot_created'
+  | 'slot_booked'
 
 export interface AuditEntry {
   actorId?: string | null

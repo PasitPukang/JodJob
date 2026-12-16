@@ -26,7 +26,7 @@ import {
 
 // ---------- enum ----------
 
-export const userRole = pgEnum('user_role', ['student', 'advisor', 'admin'])
+export const userRole = pgEnum('user_role', ['student', 'advisor', 'admin', 'superadmin'])
 export const reportStatus = pgEnum('report_status', ['draft', 'submitted', 'revise', 'approved'])
 export const reviewDecision = pgEnum('review_decision', ['revise', 'approved'])
 

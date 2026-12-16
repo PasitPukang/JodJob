@@ -162,12 +162,12 @@ describe.skipIf(!databaseUrl)('ADM-4 จัดการบัญชีผู้�
     expect(await auditOf(s.id, 'account_unlocked')).toHaveLength(1)
   })
 
-  it('บัญชี admin (รวมตัวเอง) ปิดใช้งาน/รีเซ็ตรหัส/ปลดล็อกไม่ได้ และ role ไม่เปลี่ยน', async () => {
+  it('บัญชีตัวเอง ปิดใช้งาน/รีเซ็ตรหัส/ปลดล็อกไม่ได้ (SYS-1: self) และ role ไม่เปลี่ยน', async () => {
     const lockedUntil = new Date(Date.now() + 60_000)
     await conn.db.update(users).set({ failedAttempts: 2, lockedUntil }).where(eq(users.id, adminId))
-    expect(await setUserActive(conn.db, adminId, false, ctx())).toEqual({ kind: 'forbidden' })
-    expect(await resetUserPassword(conn.db, adminId, ctx())).toEqual({ kind: 'forbidden' })
-    expect(await unlockUser(conn.db, adminId, ctx())).toEqual({ kind: 'forbidden' })
+    expect(await setUserActive(conn.db, adminId, false, ctx())).toEqual({ kind: 'self' })
+    expect(await resetUserPassword(conn.db, adminId, ctx())).toEqual({ kind: 'self' })
+    expect(await unlockUser(conn.db, adminId, ctx())).toEqual({ kind: 'self' })
     const [row] = await conn.db.select().from(users).where(eq(users.id, adminId))
     expect(row).toMatchObject({
       role: 'admin',
@@ -193,6 +193,8 @@ describe.skipIf(!databaseUrl)('ADM-4 จัดการบัญชีผู้�
     expect(await updateUser(conn.db, other!.id, { name: 'ถูกแก้' }, ctx())).toEqual({
       kind: 'forbidden'
     })
+    expect(await setUserActive(conn.db, other!.id, false, ctx())).toEqual({ kind: 'forbidden' })
+    expect(await resetUserPassword(conn.db, other!.id, ctx())).toEqual({ kind: 'forbidden' })
     expect(await auditOf(other!.id, 'user_updated')).toHaveLength(0)
     expect(await updateUser(conn.db, adminId, { name: 'แอดมินชื่อใหม่' }, ctx())).toMatchObject({
       kind: 'ok',
