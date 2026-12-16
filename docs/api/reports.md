@@ -7,7 +7,7 @@ endpoint ทั้งหมดต้องล็อกอินเป็น `stu
 DB เก็บแค่ `status`, `acknowledgement`, `conclusion`, `version` เนื้อหาเล่ม (ปก งานรายสัปดาห์ สกิล ภาคผนวก)
 คำนวณจากข้อมูลล่าสุดทุกครั้งที่อ่านด้วย `buildSummary()` ของ PRE-1 จึง preview ตรงกับบันทึกปัจจุบันเสมอ
 ภาคผนวก = บันทึกที่ติดดาว (`is_highlight`) พร้อมรูป ชื่อคณะ/หน่วยงานบนปกมาจาก settings `facultyName` / `departmentName`
-ส่งออก .docx/PDF เป็นงานของ RPT-2
+ส่งออก .docx/PDF ดูหัวข้อ "Export (RPT-2)" ด้านล่าง
 
 ## กติกา version
 
@@ -53,3 +53,29 @@ body (`z.strictObject` ตรวจด้วย `reportUpdateSchema`) ส่ง�
 | 403    | ไม่ใช่ role student หรือ origin ไม่ตรง (POST/PUT)                   |
 | 404    | ยังไม่มีแถว `students` / PUT ตอนยังไม่ได้สร้างเล่ม                     |
 | 409    | PUT หรือ POST เมื่อฉบับล่าสุดเป็น `submitted` หรือ `approved`         |
+
+## Export (RPT-2)
+
+`GET /api/me/report/export.docx` และ `GET /api/me/report/export.pdf` ต้องเป็น `student` ส่งออกเฉพาะฉบับล่าสุดของตัวเอง
+(`studentId` จาก session ไม่รับ id จาก client) ใช้ `ReportBook` ตัวเดียวกับ preview (`getReport()`)
+
+- `.docx`: `buildReportDocx()` ใน `server/services/report-docx.ts` ค่าของแม่แบบ (ฟอนต์ TH Sarabun New, ขนาด 16/18/20pt, ระยะขอบ บน/ซ้าย 1.5 นิ้ว ล่าง/ขวา 1 นิ้ว, หัวข้อ) อยู่ที่ `REPORT_DOCX_TEMPLATE` ที่เดียว
+  ลำดับ: ปก (คณะ/ภาควิชาจาก settings, ชื่อ+รหัส, ตำแหน่ง, บริษัท+ที่อยู่, อาจารย์ที่ปรึกษา, รุ่นและช่วงวันที่ พ.ศ.) → กิตติกรรมประกาศ → งานรายสัปดาห์ (หัวข้อต่อสัปดาห์พร้อมชั่วโมงรวม, bullet ต่อบันทึก) → ตารางทักษะ → บทสรุป → ภาคผนวก
+  หน้าปกไม่มีเลขหน้า หน้าอื่นมีเลขหน้ามุมขวาล่าง ข้อความผู้ใช้ใส่เป็น text run ธรรมดาและตัดอักขระที่ XML 1.0 ไม่รับออก
+- `.pdf`: แปลง `.docx` ตัวเดียวกันด้วย LibreOffice (`server/services/report-pdf.ts`) ผ่าน `execFile` (ไม่ใช้ shell) ในโฟลเดอร์ชั่วคราวใหม่ต่อคำขอ
+  พร้อม profile แยก (`-env:UserInstallation`) timeout 60 วินาทีแล้ว kill, ไฟล์ออกไม่เกิน 50 MB, ลบโฟลเดอร์ทิ้งเสมอ
+  คำสั่งมาจาก `NUXT_SOFFICE_PATH` (ค่าเริ่มต้น `soffice`)
+- จำกัดงาน PDF ในหน่วยความจำของ process: คนละ 1 งานพร้อมกัน ทั้ง process ไม่เกิน 2 งาน (ถ้ารันหลาย instance ต้องย้ายไปใช้ lock กลาง)
+- header: `Content-Type` ตามชนิดไฟล์, `Content-Disposition: attachment; filename="report-<รหัสนักศึกษา>-v<version>.<ext>"`
+  (ชื่อไฟล์เป็น ASCII ล้วน ตัดอักขระอื่นทิ้ง), `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`
+- audit `report_exported` (detail: `format`, `version`) 1 แถวต่อการ export ที่สำเร็จ
+- ข้อจำกัด: ภาคผนวกเป็นข้อความ (วันที่ + งาน) ยังไม่ใส่รูป ใส่รูปเป็นงานต่อ
+
+| status | เมื่อไร                                                                 |
+| ------ | ---------------------------------------------------------------------- |
+| 200    | ได้ไฟล์                                                                   |
+| 404    | ยังไม่มีแถว `students` หรือยังไม่ได้สร้างเล่ม                                     |
+| 429    | PDF: คนนี้กำลังแปลงอยู่แล้ว (`Retry-After: 10`)                              |
+| 503    | PDF: ไม่มี LibreOffice ("ระบบแปลง PDF ยังไม่พร้อมใช้งาน") หรือคิวทั้งระบบเต็ม |
+| 504    | PDF: แปลงเกิน 60 วินาที                                                   |
+| 500    | PDF: LibreOffice แปลงไม่สำเร็จหรือไฟล์ใหญ่เกิน                                |

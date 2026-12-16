@@ -34,7 +34,8 @@ export const AUDIT_ACTION_FILTERS = [
   'report_updated',
   'holiday_created',
   'holiday_deleted',
-  'holidays_imported'
+  'holidays_imported',
+  'report_exported'
 ] as const
 
 const dateParam = z.iso.date({ error: 'วันที่ไม่ถูกต้อง' })

@@ -28,6 +28,7 @@
     "@node-rs/argon2": "^2.2.2",
     "@nuxt/ui": "^4.13.2",
     "@types/papaparse": "^5.5.3",
+    "docx": "^9.17.0",
     "drizzle-orm": "^0.45.4",
     "nuxt": "^4.7.1",
     "nuxt-auth-utils": "^0.6.4",

@@ -11,3 +11,4 @@ uploads/
 coverage/
 playwright-report/
 test-results/
+docker/fonts/*.ttf
