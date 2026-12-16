@@ -1,12 +1,13 @@
 import {
+  ATTACHMENT_TYPE_LABEL,
   LOCKED_MESSAGE,
-  MAX_ATTACHMENT_BYTES,
   isLocked,
   workDateError
 } from '../../../../shared/schemas/log'
 import { useDb } from '../../../db'
 import { detectFileType, saveAttachment, uploadRoot } from '../../../services/attachments'
 import { getLogId, getStudentIdForUser } from '../../../services/logs'
+import { getSettings } from '../../../services/settings'
 
 // POST /api/logs/:date/attachments (LOG-2) แนบรูปหรือ PDF 1 ไฟล์ (multipart field "file")
 // ต้องบันทึกของวันนั้นก่อนจึงแนบได้ ไฟล์ผูกกับบันทึกของนักศึกษาที่ล็อกอินเสมอ
@@ -21,17 +22,22 @@ export default defineEventHandler(async (event) => {
   const dateError = workDateError(workDate)
   if (dateError) throw createError({ statusCode: 400, message: dateError })
 
+  // ขนาดและชนิดไฟล์มาจากค่าตั้ง (SYS-2) อ่านใหม่ทุก request
+  const settings = await getSettings(useDb())
+  const maxBytes = settings.attachmentMaxMb * 1024 * 1024
+  const tooLarge = `ไฟล์ต้องไม่เกิน ${settings.attachmentMaxMb} MB`
+
   // ตัดก่อนอ่าน body ทั้งก้อนเข้า memory (เผื่อ header ของ multipart ไว้ 64 KB)
   const length = Number(getRequestHeader(event, 'content-length'))
-  if (!length || length > MAX_ATTACHMENT_BYTES + 64 * 1024) {
-    throw createError({ statusCode: 413, message: 'ไฟล์ต้องไม่เกิน 5 MB' })
+  if (!length || length > maxBytes + 64 * 1024) {
+    throw createError({ statusCode: 413, message: tooLarge })
   }
 
   const studentId = await getStudentIdForUser(useDb(), user.id)
   if (!studentId) throw createError({ statusCode: 404, message: 'ยังไม่มีข้อมูลนักศึกษาของบัญชีนี้' })
   const log = await getLogId(useDb(), studentId, workDate!)
   if (!log) throw createError({ statusCode: 404, message: 'กรุณาบันทึกของวันนี้ก่อนแนบไฟล์' })
-  if (isLocked(workDate!, log.lockedAt)) {
+  if (isLocked(workDate!, log.lockedAt, settings.logLockDays)) {
     throw createError({ statusCode: 403, message: LOCKED_MESSAGE })
   }
 
@@ -40,12 +46,14 @@ export default defineEventHandler(async (event) => {
   if (!file || file.data.length === 0) {
     throw createError({ statusCode: 400, message: 'กรุณาเลือกไฟล์' })
   }
-  if (file.data.length > MAX_ATTACHMENT_BYTES) {
-    throw createError({ statusCode: 413, message: 'ไฟล์ต้องไม่เกิน 5 MB' })
+  if (file.data.length > maxBytes) {
+    throw createError({ statusCode: 413, message: tooLarge })
   }
-  const type = detectFileType(file.data)
-  if (!type)
-    throw createError({ statusCode: 415, message: 'แนบได้เฉพาะรูป (PNG, JPEG, WebP) หรือ PDF' })
+  const type = detectFileType(file.data, settings.attachmentTypes)
+  if (!type) {
+    const names = settings.attachmentTypes.map((t) => ATTACHMENT_TYPE_LABEL[t] ?? t).join(', ')
+    throw createError({ statusCode: 415, message: `แนบได้เฉพาะไฟล์ ${names}` })
+  }
 
   const root = uploadRoot(useRuntimeConfig(event).uploadDir)
   const result = await saveAttachment(useDb(), root, log.id, file.data, type)

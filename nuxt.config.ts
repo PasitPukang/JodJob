@@ -1,5 +1,5 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
-import { SESSION_MAX_AGE_SECONDS } from './server/services/auth-config'
+import { SESSION_COOKIE_MAX_AGE_SECONDS } from './server/services/auth-config'
 
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
@@ -30,7 +30,7 @@ export default defineNuxtConfig({
     // httpOnly + sameSite lax + secure เป็นค่าเริ่มต้น ถ้าเปิดผ่าน http ที่ไม่ใช่ localhost
     // ให้ตั้ง NUXT_SESSION_COOKIE_SECURE=false (เฉพาะเครื่อง dev เท่านั้น)
     session: {
-      maxAge: SESSION_MAX_AGE_SECONDS,
+      maxAge: SESSION_COOKIE_MAX_AGE_SECONDS,
       cookie: {
         secure: true
       }

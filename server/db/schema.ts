@@ -80,6 +80,16 @@ export const sessions = pgTable(
   ]
 )
 
+// ---------- ค่าตั้งของระบบ (SYS-2) ----------
+
+// หนึ่งแถวต่อคีย์ ค่าตรวจด้วย SETTING_SCHEMAS ใน shared/schemas/settings.ts ไม่มีแถว = ค่าเริ่มต้น
+export const systemSettings = pgTable('system_settings', {
+  key: varchar('key', { length: 100 }).primaryKey(),
+  value: jsonb('value').notNull(),
+  updatedBy: uuid('updated_by').references(() => users.id, { onDelete: 'set null' }),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+})
+
 // ---------- รุ่น บริษัท นักศึกษา ----------
 
 export const cohorts = pgTable(

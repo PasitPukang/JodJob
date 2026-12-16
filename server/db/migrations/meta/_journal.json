@@ -36,6 +36,13 @@
       "when": 1797392322251,
       "tag": "0004_superadmin_role",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797395487416,
+      "tag": "0005_system_settings",
+      "breakpoints": true
     }
   ]
 }

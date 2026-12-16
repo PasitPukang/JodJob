@@ -52,8 +52,8 @@ multipart field `file` 1 ไฟล์ ต้องบันทึกของว
 | 403    | บันทึกถูกล็อก (LOG-4)                         |
 | 409    | แนบครบ 10 ไฟล์ต่อบันทึกแล้ว                  |
 | 403    | request ข้ามเว็บ (`Sec-Fetch-Site` ไม่ใช่ `same-origin`) |
-| 413    | ไฟล์เกิน 5 MB (ไม่มี Content-Length ก็ได้ 413) หรือไฟล์รวมของนักศึกษาเกิน 200 MB |
-| 415    | ไม่ใช่รูปหรือ PDF                            |
+| 413    | ไฟล์เกิน `attachmentMaxMb` (ค่าเริ่มต้น 5 MB ดู [superadmin-settings.md](superadmin-settings.md)) (ไม่มี Content-Length ก็ได้ 413) หรือไฟล์รวมของนักศึกษาเกิน 200 MB |
+| 415    | ไม่ใช่รูปหรือ PDF หรือชนิดที่ปิดไว้ใน `attachmentTypes` |
 
 ## GET `/api/attachments/:id` (LOG-2)
 
@@ -77,5 +77,5 @@ multipart field `file` 1 ไฟล์ ต้องบันทึกของว
 ## การล็อกบันทึก (LOG-4)
 
 `isLocked(workDate, lockedAt)` ใน `shared/schemas/log.ts` ใช้ร่วมกันทั้งหน้าเว็บและ API
-บันทึกล็อกเมื่อ `work_date` เก่ากว่าวันนี้ (เวลาไทย) เกิน 7 วัน หรือ `locked_at` ไม่ว่าง (เช่นเล่มอนุมัติแล้วใน RPT-3)
+บันทึกล็อกเมื่อ `work_date` เก่ากว่าวันนี้ (เวลาไทย) เกิน `logLockDays` วัน (ค่าตั้ง ค่าเริ่มต้น 7) หรือ `locked_at` ไม่ว่าง (เช่นเล่มอนุมัติแล้วใน RPT-3)
 PUT และอัปโหลดไฟล์แนบของบันทึกที่ล็อกได้ `403 { message: 'บันทึกถูกล็อก แก้ไขไม่ได้' }`
