@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import {
-  ATTACHMENT_ACCEPT,
+  ATTACHMENT_TYPE_LABEL,
   LOCKED_MESSAGE,
-  MAX_ATTACHMENT_BYTES,
   logEntrySchema,
   type Attachment,
   todayInBangkok,
@@ -36,6 +35,14 @@ const saving = ref(false)
 const errorMessage = ref('')
 const savedAt = ref('')
 const toast = useToast()
+
+// ขนาดและชนิดไฟล์แนบจากค่าตั้ง (SYS-2) ด่านจริงอยู่ที่ server
+const { data: limits } = await useFetch('/api/me/settings')
+const maxMb = computed(() => limits.value?.attachmentMaxMb ?? 5)
+const accept = computed(() => limits.value?.attachmentTypes.join(',') ?? '')
+const typeNames = computed(
+  () => limits.value?.attachmentTypes.map((t) => ATTACHMENT_TYPE_LABEL[t] ?? t).join(', ') ?? ''
+)
 
 // บันทึกเดิมของวันนี้ (ถ้ามี) มาให้แก้ต่อ
 const { data, error } = await useFetch<LogResponse>(`/api/logs/${today}`)
@@ -99,8 +106,8 @@ const uploading = ref(false)
 watch(picked, async (file) => {
   if (!file) return
   errorMessage.value = ''
-  if (file.size > MAX_ATTACHMENT_BYTES) {
-    errorMessage.value = 'ไฟล์ต้องไม่เกิน 5 MB'
+  if (file.size > maxMb.value * 1024 * 1024) {
+    errorMessage.value = `ไฟล์ต้องไม่เกิน ${maxMb.value} MB`
   } else {
     uploading.value = true
     try {
@@ -244,10 +251,10 @@ const fields = [
         <UFileUpload
           v-if="!locked"
           v-model="picked"
-          :accept="ATTACHMENT_ACCEPT"
+          :accept="accept"
           :disabled="uploading"
           label="เลือกรูปหรือ PDF"
-          description="ไม่เกิน 5 MB ต่อไฟล์"
+          :description="`${typeNames} ไม่เกิน ${maxMb} MB ต่อไฟล์`"
           icon="i-lucide-paperclip"
           class="min-h-28 w-full"
         />

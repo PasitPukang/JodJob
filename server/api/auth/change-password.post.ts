@@ -5,6 +5,7 @@ import {
 } from '../../../shared/schemas/auth'
 import { useDb } from '../../db'
 import { changePassword, isJsonContentType, lockedMessage, redirectFor } from '../../services/auth'
+import { getSettings } from '../../services/settings'
 
 // POST /api/auth/change-password (AUTH-2) เรียกได้แม้ยังไม่เปลี่ยนรหัสครั้งแรก
 export default defineEventHandler(async (event): Promise<ChangePasswordResponse> => {
@@ -19,6 +20,17 @@ export default defineEventHandler(async (event): Promise<ChangePasswordResponse>
       statusCode: 400,
       message: 'ข้อมูลไม่ถูกต้อง',
       data: { issues: parsed.error.issues.map((i) => ({ path: i.path, message: i.message })) }
+    })
+  }
+
+  // schema ตรวจขั้นต่ำ 8 ตัว ส่วนค่าที่ซูเปอร์แอดมินตั้ง (SYS-2) ตรวจที่นี่จากค่าปัจจุบัน
+  const { passwordMinLength } = await getSettings(useDb())
+  if (parsed.data.newPassword.length < passwordMinLength) {
+    const message = `รหัสผ่านใหม่ต้องมีอย่างน้อย ${passwordMinLength} ตัว`
+    throw createError({
+      statusCode: 400,
+      message,
+      data: { issues: [{ path: ['newPassword'], message }] }
     })
   }
 

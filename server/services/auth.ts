@@ -13,10 +13,12 @@ import type {
   Role
 } from '../../shared/schemas/auth'
 import { roleHome } from '../../shared/schemas/auth'
+import type { Settings } from '../../shared/schemas/settings'
 import { recordAudit } from './audit'
-import { LOCK_MINUTES, MAX_FAILED_ATTEMPTS, SESSION_MAX_AGE_SECONDS } from './auth-config'
+import { getSettings } from './settings'
 
-export { LOCK_MINUTES, MAX_FAILED_ATTEMPTS, SESSION_MAX_AGE_SECONDS }
+// นโยบายล็อกบัญชีจากค่าตั้ง (SYS-2) อ่านด้วย getSettings() ทุก request
+export type LockPolicy = Pick<Settings, 'maxFailedAttempts' | 'lockMinutes'>
 
 export const INVALID_CREDENTIALS_MESSAGE = 'อีเมลหรือรหัสผ่านไม่ถูกต้อง'
 export const lockedMessage = (minutes: number) => `บัญชีถูกล็อกชั่วคราว ลองใหม่ใน ${minutes} นาที`
@@ -38,16 +40,18 @@ export function retryAfterMinutes(lockedUntil: Date, now: Date): number {
   return Math.max(1, Math.ceil(ms / 60_000))
 }
 
-// สถานะถัดไปเมื่อใส่รหัสผิด: ครบ 5 ครั้งล็อก 15 นาทีแล้วนับใหม่จาก 0
+// สถานะถัดไปเมื่อใส่รหัสผิด: ครบ maxFailedAttempts ครั้งล็อก lockMinutes นาทีแล้วนับใหม่จาก 0
+// failedAttempts เดิมที่เกินเพดานใหม่ (ซูเปอร์แอดมินเพิ่งลดค่า) ล็อกทันทีที่ผิดครั้งถัดไป
 export function nextFailedState(
   failedAttempts: number,
-  now: Date
+  now: Date,
+  policy: LockPolicy
 ): { failedAttempts: number; lockedUntil: Date | null; locked: boolean } {
   const attempts = failedAttempts + 1
-  if (attempts >= MAX_FAILED_ATTEMPTS) {
+  if (attempts >= policy.maxFailedAttempts) {
     return {
       failedAttempts: 0,
-      lockedUntil: new Date(now.getTime() + LOCK_MINUTES * 60_000),
+      lockedUntil: new Date(now.getTime() + policy.lockMinutes * 60_000),
       locked: true
     }
   }
@@ -119,6 +123,7 @@ export async function login(
   { ip = null, now = new Date() }: LoginContext = {}
 ): Promise<LoginResult> {
   const email = input.email.trim().toLowerCase()
+  const settings = await getSettings(db)
 
   // ล็อกแถวผู้ใช้ (FOR UPDATE) ตลอดการตรวจ: request ที่ยิงพร้อมกันต้องรอคิว นับครั้งผิดไม่หลุด
   return db.transaction(async (tx) => {
@@ -153,7 +158,7 @@ export async function login(
     const ok = await safeVerify(row.passwordHash, input.password)
 
     if (!ok) {
-      const next = nextFailedState(row.failedAttempts, now)
+      const next = nextFailedState(row.failedAttempts, now, settings)
       await tx
         .update(users)
         .set({ failedAttempts: next.failedAttempts, lockedUntil: next.lockedUntil })
@@ -165,7 +170,7 @@ export async function login(
           ...target,
           detail: {
             reason: 'wrong_password',
-            attempt: next.locked ? MAX_FAILED_ATTEMPTS : next.failedAttempts
+            attempt: next.locked ? row.failedAttempts + 1 : next.failedAttempts
           }
         },
         ip
@@ -176,18 +181,18 @@ export async function login(
           'account_locked',
           {
             ...target,
-            detail: { minutes: LOCK_MINUTES, lockedUntil: next.lockedUntil!.toISOString() }
+            detail: { minutes: settings.lockMinutes, lockedUntil: next.lockedUntil!.toISOString() }
           },
           ip
         )
-        return { kind: 'locked', retryAfterMinutes: LOCK_MINUTES }
+        return { kind: 'locked', retryAfterMinutes: settings.lockMinutes }
       }
       return { kind: 'invalid' }
     }
 
     await tx.update(users).set({ failedAttempts: 0, lockedUntil: null }).where(eq(users.id, row.id))
 
-    const expiresAt = new Date(now.getTime() + SESSION_MAX_AGE_SECONDS * 1000)
+    const expiresAt = new Date(now.getTime() + settings.sessionMaxAgeHours * 3_600_000)
     const [session] = await tx
       .insert(sessions)
       .values({ userId: row.id, expiresAt, ip: ip ? ip.slice(0, 45) : null })
@@ -200,16 +205,27 @@ export async function login(
 }
 
 // ผู้ใช้ของ session ที่ยังใช้ได้ (แถวยังอยู่ ยังไม่หมดอายุ และผู้ใช้ยังเปิดใช้งาน) ไม่งั้นได้ null
+// ตรวจอายุจาก created_at กับค่าตั้ง sessionMaxAgeHours ปัจจุบันด้วย ลดค่าแล้ว session เก่าหมดอายุทันที
+// (เพิ่มค่าไม่ยืด session เดิม เพราะ expires_at ยังเป็นเพดาน)
 export async function getSessionUser(
   db: Db,
   sessionId: string,
   now: Date = new Date()
 ): Promise<AuthUser | null> {
+  const { sessionMaxAgeHours } = await getSettings(db)
+  const createdAfter = new Date(now.getTime() - sessionMaxAgeHours * 3_600_000)
   const [row] = await db
     .select({ user: users })
     .from(sessions)
     .innerJoin(users, eq(sessions.userId, users.id))
-    .where(and(eq(sessions.id, sessionId), gt(sessions.expiresAt, now), eq(users.isActive, true)))
+    .where(
+      and(
+        eq(sessions.id, sessionId),
+        gt(sessions.expiresAt, now),
+        gt(sessions.createdAt, createdAfter),
+        eq(users.isActive, true)
+      )
+    )
   return row ? toAuthUser(row.user) : null
 }
 
@@ -247,7 +263,7 @@ export type ChangePasswordResult =
   | { kind: 'locked'; retryAfterMinutes: number }
 
 // เปลี่ยนรหัส (AUTH-2): ตรวจรหัสเดิม hash ใหม่ ปลด must_change_password
-// รหัสเดิมผิดนับรวมกับ failed_attempts ของ login (ครบ 5 ครั้งล็อก) กันคนถือ cookie เดารหัส
+// รหัสเดิมผิดนับรวมกับ failed_attempts ของ login (ครบ maxFailedAttempts ครั้งล็อก) กันคนถือ cookie เดารหัส
 // สำเร็จแล้วลบทุก session ของผู้ใช้และออก session ใหม่ (หมุน id กัน cookie เก่าที่หลุดไป)
 // newPassword ไม่ซ้ำ currentPassword ตรวจแล้วใน changePasswordSchema และ currentPassword ถูก verify ที่นี่
 export async function changePassword(
@@ -256,6 +272,7 @@ export async function changePassword(
   input: ChangePasswordBody,
   { ip = null, now = new Date() }: LoginContext = {}
 ): Promise<ChangePasswordResult> {
+  const settings = await getSettings(db)
   return db.transaction(async (tx) => {
     const [row] = await tx.select().from(users).where(eq(users.id, userId)).for('update')
     if (!row) return { kind: 'invalid' }
@@ -272,7 +289,7 @@ export async function changePassword(
     }
 
     if (!(await safeVerify(row.passwordHash, input.currentPassword))) {
-      const next = nextFailedState(row.failedAttempts, now)
+      const next = nextFailedState(row.failedAttempts, now, settings)
       await tx
         .update(users)
         .set({ failedAttempts: next.failedAttempts, lockedUntil: next.lockedUntil })
@@ -289,11 +306,11 @@ export async function changePassword(
           'account_locked',
           {
             ...target,
-            detail: { minutes: LOCK_MINUTES, lockedUntil: next.lockedUntil!.toISOString() }
+            detail: { minutes: settings.lockMinutes, lockedUntil: next.lockedUntil!.toISOString() }
           },
           ip
         )
-        return { kind: 'locked', retryAfterMinutes: LOCK_MINUTES }
+        return { kind: 'locked', retryAfterMinutes: settings.lockMinutes }
       }
       return { kind: 'invalid' }
     }
@@ -313,7 +330,7 @@ export async function changePassword(
       .insert(sessions)
       .values({
         userId,
-        expiresAt: new Date(now.getTime() + SESSION_MAX_AGE_SECONDS * 1000),
+        expiresAt: new Date(now.getTime() + settings.sessionMaxAgeHours * 3_600_000),
         ip: ip ? ip.slice(0, 45) : null
       })
       .returning({ id: sessions.id })

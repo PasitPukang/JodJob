@@ -10,18 +10,19 @@ export function todayInBangkok(now: Date = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: LOG_TIME_ZONE }).format(now)
 }
 
-// ล็อกบันทึก (LOG-4): เก่ากว่า 7 วันนับจากวันนี้ (เวลาไทย) หรือ locked_at ไม่ว่าง (เช่นเล่มอนุมัติแล้ว) แก้ไม่ได้
-export const LOCK_AFTER_DAYS = 7
+// ล็อกบันทึก (LOG-4): เก่ากว่า lockDays วันนับจากวันนี้ (เวลาไทย) หรือ locked_at ไม่ว่าง (เช่นเล่มอนุมัติแล้ว) แก้ไม่ได้
+// lockDays มาจากค่าตั้ง logLockDays (SYS-2) ผู้เรียกอ่านจาก getSettings() ทุก request
 export const LOCKED_MESSAGE = 'บันทึกถูกล็อก แก้ไขไม่ได้'
 
 export function isLocked(
   workDate: string,
   lockedAt: Date | string | null,
+  lockDays: number,
   today: string = todayInBangkok()
 ): boolean {
   if (lockedAt) return true
   const days = (Date.parse(`${today}T00:00:00Z`) - Date.parse(`${workDate}T00:00:00Z`)) / 86_400_000
-  return days > LOCK_AFTER_DAYS
+  return days > lockDays
 }
 
 export const workDateSchema = z.iso.date({ error: 'วันที่ไม่ถูกต้อง' })
@@ -79,12 +80,18 @@ export interface LogEntry {
   updatedAt: string
 }
 
-// ไฟล์แนบ (LOG-2) รูปหรือ PDF ไม่เกิน 5 MB ดาวน์โหลดผ่าน /api/attachments/:id
-export const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024
+// ไฟล์แนบ (LOG-2) ดาวน์โหลดผ่าน /api/attachments/:id ขนาดและชนิดต่อไฟล์มาจากค่าตั้ง (SYS-2)
 export const MAX_ATTACHMENTS_PER_LOG = 10
 // โควตารวมต่อนักศึกษา กันสร้างบันทึกย้อนหลังหลายวันแล้วอัปโหลดจนดิสก์เต็ม
 export const MAX_ATTACHMENT_BYTES_PER_STUDENT = 200 * 1024 * 1024
-export const ATTACHMENT_ACCEPT = 'image/png,image/jpeg,image/webp,application/pdf'
+
+// ชื่อชนิดไฟล์ที่แสดงให้ผู้ใช้เห็น
+export const ATTACHMENT_TYPE_LABEL: Record<string, string> = {
+  'image/png': 'PNG',
+  'image/jpeg': 'JPEG',
+  'image/webp': 'WebP',
+  'application/pdf': 'PDF'
+}
 
 export interface Attachment {
   id: string

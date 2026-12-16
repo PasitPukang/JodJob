@@ -35,6 +35,7 @@ export type LoginInput = z.input<typeof loginSchema>
 export type LoginBody = z.output<typeof loginSchema>
 
 // เปลี่ยนรหัสผ่าน (AUTH-2) ใช้ทั้งหน้า /change-password และ server
+// 8 คือขั้นต่ำสุดเสมอ ค่าที่ซูเปอร์แอดมินตั้ง (passwordMinLength, SYS-2) server ตรวจเพิ่มใน route
 export const PASSWORD_MIN_LENGTH = 8
 
 export const changePasswordSchema = z
