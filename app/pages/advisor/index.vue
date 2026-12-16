@@ -4,6 +4,11 @@ import type { AdvisorStudentsResponse } from '#shared/schemas/advisor'
 useHead({ title: 'นักศึกษาที่ดูแล | JodJob' })
 
 const { data, error } = await useFetch<AdvisorStudentsResponse>('/api/advisor/students')
+// นักศึกษาที่มีคอมเมนต์ใหม่ (จุดแจ้งเตือน ADV-2)
+const { data: unreadData } = useFetch<{ studentIds: string[] }>('/api/advisor/comments-unread', {
+  server: false
+})
+const unread = computed(() => new Set(unreadData.value?.studentIds ?? []))
 const loadError = computed(() =>
   error.value
     ? ((error.value.data as { message?: string } | undefined)?.message ?? 'โหลดรายชื่อไม่สำเร็จ')
@@ -34,7 +39,16 @@ const loadError = computed(() =>
           class="flex min-h-16 items-center gap-4 px-2 py-3 hover:bg-elevated"
         >
           <div class="min-w-0 flex-1">
-            <p class="truncate font-bold">{{ s.name }}</p>
+            <p class="flex items-center gap-2 font-bold">
+              <span class="truncate">{{ s.name }}</span>
+              <UBadge
+                v-if="unread.has(s.id)"
+                label="คอมเมนต์ใหม่"
+                color="error"
+                variant="solid"
+                size="sm"
+              />
+            </p>
             <p class="text-sm text-muted">
               {{ s.studentCode }} · บันทึกล่าสุด {{ s.lastLogDate ?? 'ยังไม่เคยเขียน' }}
             </p>

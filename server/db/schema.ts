@@ -225,6 +225,27 @@ export const comments = pgTable(
   ]
 )
 
+// ADV-2: เวลาที่ผู้ใช้เปิดเธรดคอมเมนต์ของบันทึกล่าสุด ใช้หาคอมเมนต์ใหม่ (จุดแจ้งเตือน)
+// เป็นแถวลูกล้วนๆ ไม่ใช่ประวัติ จึง cascade แบบ sessions
+export const commentReads = pgTable(
+  'comment_reads',
+  {
+    id: id(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    logEntryId: uuid('log_entry_id')
+      .notNull()
+      .references(() => logEntries.id, { onDelete: 'cascade' }),
+    lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull().defaultNow(),
+    ...timestamps()
+  },
+  (t) => [
+    unique('comment_reads_user_id_log_entry_id_unique').on(t.userId, t.logEntryId),
+    index('comment_reads_log_entry_id_idx').on(t.logEntryId)
+  ]
+)
+
 // ---------- พรีเซ็นและคะแนน ----------
 
 export const presentationSlots = pgTable(

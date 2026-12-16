@@ -15,6 +15,13 @@
       "when": 1797240130538,
       "tag": "0001_audit_logs_append_only",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797327880835,
+      "tag": "0002_little_sunspot",
+      "breakpoints": true
     }
   ]
 }

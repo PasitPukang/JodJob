@@ -19,6 +19,15 @@ const loadError = computed(() => (error.value ? messageOf(error.value, 'โห�
 const logged = computed(() => [...(data.value?.summary.logged ?? [])].reverse())
 
 const selected = ref<string | null>(null)
+// วันที่มีคอมเมนต์ใหม่จากนักศึกษา (จุดแจ้งเตือน) เปิดเธรดแล้วเอาออก
+const { data: unreadData } = useFetch<{ dates: string[] }>(
+  () => `/api/advisor/students/${id.value}/comments-unread`,
+  { server: false }
+)
+const unread = computed(() => new Set(unreadData.value?.dates ?? []))
+function markSeen(date: string) {
+  if (unreadData.value) unreadData.value.dates = unreadData.value.dates.filter((d) => d !== date)
+}
 const entry = ref<LogEntry | null>(null)
 const entryError = ref('')
 const loadingEntry = ref(false)
@@ -88,10 +97,10 @@ async function open(date: string) {
       <ul v-else class="mb-6 flex flex-wrap gap-2">
         <li v-for="l in logged" :key="l.date">
           <UButton
-            :label="`${l.date} · ${l.hours} ชม.`"
+            :label="`${l.date} · ${l.hours} ชม.${unread.has(l.date) ? ' · ใหม่' : ''}`"
+            :color="unread.has(l.date) ? 'error' : 'neutral'"
             size="sm"
             :variant="selected === l.date ? 'solid' : 'outline'"
-            color="neutral"
             class="rounded-none"
             :aria-pressed="selected === l.date"
             @click="open(l.date)"
@@ -149,6 +158,13 @@ async function open(date: string) {
             </dd>
           </div>
         </dl>
+        <CommentThread
+          v-if="entry && selected"
+          :key="selected"
+          class="mt-6"
+          :endpoint="`/api/advisor/students/${id}/logs/${selected}/comments`"
+          @seen="markSeen(selected)"
+        />
       </section>
 
       <template v-if="data.summary.missing.length">
