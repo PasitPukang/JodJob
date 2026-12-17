@@ -31,6 +31,8 @@ export type AuditEvent =
   | 'holiday_deleted'
   | 'holidays_imported'
   | 'report_exported'
+  | 'report_submitted'
+  | 'report_reviewed'
 
 export interface AuditEntry {
   actorId?: string | null

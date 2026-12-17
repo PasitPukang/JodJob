@@ -20,13 +20,23 @@ const loadError = computed(() =>
   <UContainer class="max-w-3xl px-4 py-6">
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
       <h1 class="text-3xl font-extrabold tracking-tight">นักศึกษาที่ดูแล</h1>
-      <UButton
-        to="/advisor/slots"
-        label="รอบพรีเซ็น"
-        color="neutral"
-        variant="outline"
-        class="min-h-11"
-      />
+      <div class="flex flex-wrap gap-2">
+        <UButton
+          to="/advisor/reports"
+          label="ตรวจเล่ม"
+          icon="i-lucide-book-check"
+          color="neutral"
+          variant="outline"
+          class="min-h-11"
+        />
+        <UButton
+          to="/advisor/slots"
+          label="รอบพรีเซ็น"
+          color="neutral"
+          variant="outline"
+          class="min-h-11"
+        />
+      </div>
     </div>
 
     <UAlert

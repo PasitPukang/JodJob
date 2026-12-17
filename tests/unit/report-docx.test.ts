@@ -57,6 +57,7 @@ const report: ReportBook = {
     advisorName: 'อ.สมศรี',
     company: { name: 'บริษัท ตัวอย่าง จำกัด', address: 'กรุงเทพฯ' }
   },
+  latestReview: null,
   totalHours: 16,
   totalLogs: 2,
   weeks: [
