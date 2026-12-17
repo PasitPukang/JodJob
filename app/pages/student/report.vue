@@ -173,8 +173,8 @@ const statusColor = {
         "
         :title="
           report.status === 'revise'
-            ? `อาจารย์${report.latestReview.reviewerName}ส่งกลับให้แก้`
-            : `อาจารย์${report.latestReview.reviewerName}อนุมัติแล้ว`
+            ? `${report.latestReview.reviewerName} ส่งกลับให้แก้`
+            : `${report.latestReview.reviewerName} อนุมัติแล้ว`
         "
       >
         <template v-if="report.latestReview.comment" #description>
