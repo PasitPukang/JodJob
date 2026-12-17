@@ -7,23 +7,24 @@ endpoint ทั้งหมดต้องล็อกอินเป็น `stu
 DB เก็บแค่ `status`, `acknowledgement`, `conclusion`, `version` เนื้อหาเล่ม (ปก งานรายสัปดาห์ สกิล ภาคผนวก)
 คำนวณจากข้อมูลล่าสุดทุกครั้งที่อ่านด้วย `buildSummary()` ของ PRE-1 จึง preview ตรงกับบันทึกปัจจุบันเสมอ
 ภาคผนวก = บันทึกที่ติดดาว (`is_highlight`) พร้อมรูป ชื่อคณะ/หน่วยงานบนปกมาจาก settings `facultyName` / `departmentName`
-ส่งออก .docx/PDF ดูหัวข้อ "Export (RPT-2)" ด้านล่าง
+ส่งออก .docx/PDF ดูหัวข้อ "Export (RPT-2)" ส่งเล่มและอาจารย์ตรวจดู "ส่งเล่มและตรวจเล่ม (RPT-3)" ด้านล่าง
 
 ## กติกา version
 
 - มี "ฉบับล่าสุด" = `version` สูงสุดของนักศึกษา API ทำงานกับฉบับนี้เท่านั้น
-- POST: ยังไม่มีเล่มเลย = สร้าง version 1 ถ้าฉบับล่าสุดเป็น `draft`/`revise` คืนฉบับนั้น ถ้าเป็น `submitted`/`approved` ตอบ 409 (นักศึกษาสร้างใหม่เองไม่ได้ ต้องรออาจารย์ส่งกลับเป็น `revise` ซึ่งเป็นงาน RPT-3)
+- POST: ยังไม่มีเล่มเลย = สร้าง version 1 ถ้าฉบับล่าสุดเป็น `draft`/`revise` คืนฉบับนั้น ถ้าเป็น `submitted`/`approved` ตอบ 409 (นักศึกษาสร้างใหม่เองไม่ได้ ต้องรออาจารย์ส่งกลับเป็น `revise` ดู "ส่งเล่มและตรวจเล่ม (RPT-3)")
 - PUT: แก้แถวเดิม (ไม่เพิ่ม version) เฉพาะ `draft`/`revise` ส่วน `submitted`/`approved` แก้ไม่ได้ (409)
 - กันกดซ้ำ: ล็อกแถว `students` ของตัวเอง (`FOR UPDATE`) ก่อนสร้าง และมี `unique(student_id, version)` (`reports_student_id_version_unique`) เป็นด่านสุดท้าย
 
 ## `ReportBook`
 
-`{ id, version, status, editable, updatedAt, acknowledgement, conclusion, cover, totalHours, totalLogs, weeks, skills, appendix }`
+`{ id, version, status, editable, updatedAt, acknowledgement, conclusion, cover, totalHours, totalLogs, weeks, skills, appendix, latestReview }`
 
 - `cover`: `{ studentName, studentCode, position, cohortName, startDate, endDate, facultyName, departmentName, advisorName, company: { name, address } | null }`
 - `weeks` / `skills`: ชนิดเดียวกับ `PresentationWeek` / `PresentationSkill` ใน [presentation.md](presentation.md)
 - `appendix`: `PresentationHighlight[]` (งานเด่นพร้อม `images`)
 - `acknowledgement` / `conclusion` เป็น `""` เมื่อยังไม่กรอก
+- `latestReview`: ผลตรวจล่าสุดของอาจารย์ `{ id, decision: "revise" | "approved", comment, reviewerName, createdAt }` หรือ `null` (RPT-3)
 
 ## GET `/api/me/report`
 
@@ -79,3 +80,54 @@ body (`z.strictObject` ตรวจด้วย `reportUpdateSchema`) ส่ง�
 | 503    | PDF: ไม่มี LibreOffice ("ระบบแปลง PDF ยังไม่พร้อมใช้งาน") หรือคิวทั้งระบบเต็ม |
 | 504    | PDF: แปลงเกิน 60 วินาที                                                   |
 | 500    | PDF: LibreOffice แปลงไม่สำเร็จหรือไฟล์ใหญ่เกิน                                |
+
+## ส่งเล่มและตรวจเล่ม (RPT-3)
+
+สถานะ: `draft` → `submitted` → `revise` หรือ `approved` (`revise` → `submitted` เมื่อนักศึกษาส่งใหม่) อนุมัติแล้วเป็นสถานะสุดท้าย แก้/ส่ง/ตรวจซ้ำไม่ได้
+ทรานซิชันทั้งหมดอยู่ที่ `REPORT_TRANSITIONS` / `nextReportStatus()` ใน `server/services/reports.ts` นอกเหนือจากนี้ตอบ 409
+ไม่มี migration ใหม่ (ใช้ enum `report_status`, `review_decision` และตาราง `report_reviews` ที่มีอยู่)
+
+กันกดซ้ำ/แข่งกัน: ทุกทรานซิชันทำใน transaction ล็อกแถว `reports` ด้วย `FOR UPDATE` (ฝั่งอาจารย์ล็อกแถว `students` ด้วยเพื่อเช็กอาจารย์ที่ดูแลกับค่าล่าสุด)
+แล้ว `UPDATE ... WHERE id = ? AND status = <สถานะเดิม>` บันทึก `report_reviews` และ audit ใน transaction เดียวกัน
+
+| audit              | เมื่อไร                    | detail                         |
+| ------------------ | ------------------------- | ------------------------------ |
+| `report_submitted` | นักศึกษาส่งเล่ม              | `version`, `from`              |
+| `report_reviewed`  | อาจารย์ส่งกลับหรืออนุมัติ      | `version`, `decision`, `from`  |
+
+### POST `/api/me/report/submit` (student)
+
+ไม่มี body ส่งฉบับล่าสุดของตัวเอง (`draft`/`revise` → `submitted`) ตอบ `200 { report }`
+หน้าเว็บบันทึกข้อความที่ยังไม่ได้บันทึก (PUT) ก่อนส่ง
+
+| status | เมื่อไร                                             |
+| ------ | -------------------------------------------------- |
+| 403    | ไม่ใช่ student หรือ origin ไม่ตรง                       |
+| 404    | ยังไม่มีแถว `students` หรือยังไม่ได้สร้างเล่ม                |
+| 409    | ฉบับล่าสุดเป็น `submitted` (ส่งซ้ำ) หรือ `approved`       |
+
+### API ของอาจารย์ (`requireRole(event, 'advisor')`)
+
+ใช้ได้เฉพาะ role `advisor` เหมือน API อาจารย์อื่น (แอดมินได้ 403) และเฉพาะเล่มของนักศึกษาที่ `students.advisor_id` = อาจารย์ที่ล็อกอิน
+เล่มของนักศึกษาคนอื่นตอบ 404 เหมือนไม่มีเล่ม (ไม่บอกว่ามีอยู่) `id` ไม่ใช่ uuid ตอบ 400 `{ message: "ข้อมูลไม่ถูกต้อง", data: { issues } }`
+
+- `GET /api/advisor/reports` คิวตรวจ `200 { reports: [{ id, version, studentId, studentName, studentCode, submittedAt }] }` เฉพาะ `submitted` ของนักศึกษาที่ยังใช้งานอยู่ ส่งก่อนอยู่ก่อน
+- `GET /api/advisor/reports/:id` `200 { report: ReportBook, reviews: ReportReview[] }` เนื้อหาเล่มคำนวณสดแบบ RPT-1 `reviews` ใหม่สุดก่อน อ่านได้ทุกสถานะ
+- `POST /api/advisor/reports/:id/review` body (`reportReviewSchema`, `z.strictObject`):
+
+```json
+{ "decision": "revise", "comment": "เพิ่มบทสรุปผลการฝึกงาน" }
+```
+
+`decision` = `revise` | `approved` `comment` trim แล้วยาวไม่เกิน 2000 ตัวอักษร บังคับเมื่อ `revise` ตอบ `200 { report, reviews }` (เหมือน GET)
+
+| status | เมื่อไร                                                   |
+| ------ | -------------------------------------------------------- |
+| 400    | id ไม่ใช่ uuid / body ไม่ผ่าน Zod (`data.issues`)             |
+| 403    | ไม่ใช่ advisor หรือ origin ไม่ตรง (POST)                      |
+| 404    | ไม่มีเล่มนี้ หรือไม่ใช่นักศึกษาที่ดูแล                            |
+| 409    | เล่มไม่ได้อยู่ในสถานะ `submitted` (ยังไม่ส่ง ส่งกลับแล้ว อนุมัติแล้ว) |
+
+หน้าเว็บ: นักศึกษา `/student/report` (ป้ายสถานะ ปุ่มส่งเล่ม กล่องคอมเมนต์ล่าสุด) อาจารย์ `/advisor/reports` (คิวตรวจ) และ `/advisor/reports/:id` (อ่านเล่ม ส่งกลับพร้อมคอมเมนต์ หรืออนุมัติ)
+
+**ข้อจำกัดที่รู้แล้ว:** เนื้อเล่ม (งานรายสัปดาห์ สกิล ภาคผนวก) คำนวณสดจาก logs ทุกครั้งที่อ่าน มีแค่ `acknowledgement` และ `conclusion` ที่ล็อกตามสถานะ ถ้านักศึกษาแก้ log หลังส่งหรืออนุมัติ เล่มและไฟล์ export จะเปลี่ยนตาม การเก็บ snapshot ตอนส่งต้องเพิ่มคอลัมน์ (migration) แยกเป็นสตอรี่ต่อ
